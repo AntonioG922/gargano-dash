@@ -1,0 +1,169 @@
+// Grocery aisles, in the order you'd usually walk through a store.
+// An item is matched against these phrases; the longest phrase wins,
+// so "peanut butter" lands in Condiments, not Dairy.
+(function (root) {
+  const CATEGORIES = [
+    { id: 'produce', name: 'Produce', emoji: '🥕', color: '#6f9a4a', words: `
+      apple, banana, orange, lemon, lime, grape, strawberry, blueberry, raspberry, blackberry, berries, cherry,
+      peach, pear, plum, mango, pineapple, watermelon, cantaloupe, melon, honeydew, kiwi, avocado, tomato,
+      cherry tomato, grape tomato, potato, sweet potato, yam, onion, red onion, yellow onion, green onion, scallion,
+      shallot, garlic, ginger, carrot, baby carrot, celery, cucumber, lettuce, romaine, iceberg, spinach, kale,
+      arugula, cabbage, broccoli, cauliflower, zucchini, squash, butternut squash, pepper, bell pepper,
+      jalapeno, poblano, mushroom, corn on the cob, asparagus, green bean, brussels sprout, beet, radish,
+      eggplant, leek, cilantro, parsley, basil, mint, dill, rosemary, thyme, fresh herbs, salad, salad mix,
+      spring mix, bok choy, sprouts, fruit, veggies, vegetables, produce, pomegranate, grapefruit, clementine,
+      cuties, nectarine, fig, apricot, microgreens, jicama, okra, artichoke, fennel, snap peas, snow peas, chives
+    ` },
+    { id: 'bakery', name: 'Bakery', emoji: '🥖', color: '#b9783e', words: `
+      bread, loaf, baguette, bagel, croissant, muffin, roll, dinner roll, bun, hamburger bun, hot dog bun,
+      tortilla, pita, naan, english muffin, sourdough, brioche, cake, birthday cake, cupcake, donut, doughnut,
+      pie, flatbread, ciabatta, rye bread, wheat bread, white bread, wrap, cinnamon roll, scone
+    ` },
+    { id: 'deli', name: 'Deli', emoji: '🥪', color: '#c99434', words: `
+      deli, deli turkey, sliced turkey, ham, sliced ham, salami, pepperoni, prosciutto, roast beef, deli meat,
+      lunch meat, lunchmeat, rotisserie chicken, hummus, deli cheese, sliced cheese, pastrami, bologna,
+      potato salad, pasta salad, chicken salad, egg salad
+    ` },
+    { id: 'meat', name: 'Meat & Seafood', emoji: '🥩', color: '#c8553d', words: `
+      chicken, chicken breast, chicken thigh, chicken wing, chicken tender, drumstick, whole chicken,
+      ground beef, beef, steak, ribeye, sirloin, brisket, roast, pot roast, pork, pork chop, pork loin,
+      pork tenderloin, pork shoulder, bacon, sausage, italian sausage, breakfast sausage, ground turkey, turkey,
+      lamb, veal, rib, short rib, hot dog, bratwurst, brat, chorizo, meatball, fish, salmon, tuna steak, cod,
+      tilapia, halibut, mahi mahi, shrimp, prawn, scallop, crab, lobster, mussel, clam, seafood, ground pork,
+      ground chicken, ground lamb, filet mignon, tri tip, flank steak, skirt steak, stew meat, carne asada
+    ` },
+    { id: 'dairy', name: 'Dairy & Eggs', emoji: '🥚', color: '#d9b44a', words: `
+      milk, whole milk, skim milk, 2% milk, chocolate milk, oat milk, almond milk, soy milk, half and half,
+      cream, heavy cream, whipping cream, sour cream, butter, unsalted butter, salted butter, margarine, egg,
+      cheese, cheddar, mozzarella, parmesan, feta, goat cheese, swiss, provolone, brie, gouda, cream cheese,
+      cottage cheese, ricotta, shredded cheese, string cheese, yogurt, greek yogurt, kefir, creamer,
+      coffee creamer, whipped cream, cool whip, buttermilk, ghee, egg whites, pudding
+    ` },
+    { id: 'frozen', name: 'Frozen', emoji: '🧊', color: '#5f9cbf', words: `
+      frozen, ice cream, gelato, popsicle, ice pop, frozen pizza, frozen vegetables, frozen fruit,
+      tater tots, fries, french fries, waffles, frozen waffles, ice, bag of ice, frozen dinner, frozen meal,
+      pot pie, dumpling, potsticker, sorbet, ice cream sandwich, hash browns, chicken nuggets, nuggets, eggo
+    ` },
+    { id: 'canned', name: 'Canned & Jarred', emoji: '🥫', color: '#b5654a', words: `
+      canned, soup, broth, stock, chicken broth, beef broth, vegetable broth, chicken stock, bone broth,
+      beans, black beans, kidney beans, pinto beans, cannellini beans, chickpeas, garbanzo beans, refried beans,
+      baked beans, canned tomatoes, diced tomatoes, crushed tomatoes, tomato paste, tomato sauce,
+      canned corn, tuna, canned tuna, canned chicken, coconut milk, pumpkin puree, pasta sauce, marinara,
+      salsa, pickles, applesauce, canned fruit, olives, artichoke hearts, chili, green chiles, enchilada sauce
+    ` },
+    { id: 'dry', name: 'Pasta, Rice & Grains', emoji: '🍝', color: '#c99a45', words: `
+      pasta, spaghetti, penne, macaroni, mac and cheese, noodles, egg noodles, ramen, lasagna, lasagna noodles,
+      fettuccine, linguine, rigatoni, orzo, rice, white rice, brown rice, jasmine rice, basmati rice, quinoa,
+      couscous, farro, barley, lentils, oats, rolled oats, dried beans, bread crumbs, breadcrumbs, panko,
+      stuffing, rice noodles, tortellini, ravioli, gnocchi
+    ` },
+    { id: 'baking', name: 'Baking, Oils & Spices', emoji: '🧂', color: '#a98467', words: `
+      flour, sugar, brown sugar, powdered sugar, baking soda, baking powder, yeast, vanilla, vanilla extract,
+      chocolate chips, cocoa, cocoa powder, cornstarch, salt, kosher salt, sea salt, black pepper, peppercorns,
+      spices, cinnamon, cumin, paprika, smoked paprika, chili powder, oregano, garlic powder, onion powder,
+      nutmeg, cake mix, brownie mix, frosting, sprinkles, oil, olive oil, vegetable oil, canola oil,
+      avocado oil, coconut oil, cooking spray, shortening, bay leaves, red pepper flakes, italian seasoning,
+      taco seasoning, seasoning, molasses, turmeric, curry powder, pie crust, evaporated milk, condensed milk
+    ` },
+    { id: 'breakfast', name: 'Breakfast & Cereal', emoji: '🥣', color: '#d6984a', words: `
+      cereal, granola, oatmeal, instant oatmeal, pancake mix, waffle mix, pop tarts, granola bars,
+      breakfast bars, cream of wheat, grits, cheerios
+    ` },
+    { id: 'condiments', name: 'Condiments & Spreads', emoji: '🍯', color: '#d99a2b', words: `
+      ketchup, mustard, dijon, mayo, mayonnaise, relish, hot sauce, sriracha, soy sauce, bbq sauce,
+      barbecue sauce, ranch, ranch dressing, salad dressing, dressing, vinegar, balsamic, balsamic vinegar,
+      apple cider vinegar, honey, jam, jelly, preserves, peanut butter, almond butter, nutella, teriyaki,
+      worcestershire, pesto, syrup, maple syrup, hoisin, fish sauce, tahini, sesame oil, buffalo sauce
+    ` },
+    { id: 'snacks', name: 'Snacks & Sweets', emoji: '🍿', color: '#d07f52', words: `
+      chips, potato chips, tortilla chips, crackers, pretzels, popcorn, nuts, almonds, cashews, peanuts,
+      pistachios, walnuts, pecans, trail mix, cookies, oreos, candy, chocolate, chocolate bar, gummies,
+      gummy bears, fruit snacks, goldfish, cheez its, rice cakes, jerky, beef jerky, dried fruit, raisins,
+      snacks, protein bars, graham crackers, marshmallows
+    ` },
+    { id: 'drinks', name: 'Beverages', emoji: '🧃', color: '#b86f97', words: `
+      water, sparkling water, seltzer, la croix, soda, pop, coke, diet coke, sprite, juice, orange juice,
+      apple juice, lemonade, coffee, coffee beans, ground coffee, k cups, tea, tea bags, green tea, kombucha,
+      beer, wine, red wine, white wine, sports drink, gatorade, energy drink, coconut water, iced tea
+    ` },
+    { id: 'household', name: 'Household', emoji: '🧻', color: '#7f9152', words: `
+      paper towels, toilet paper, tp, tissues, kleenex, napkins, trash bags, garbage bags, ziploc, ziploc bags,
+      sandwich bags, plastic wrap, aluminum foil, foil, parchment paper, dish soap, dishwasher pods,
+      detergent, laundry detergent, dryer sheets, fabric softener, bleach, cleaner, all purpose cleaner,
+      windex, lysol, clorox wipes, sponges, batteries, light bulbs, lightbulbs, paper plates, plastic cups,
+      straws, candles, cat litter, litter, dog food, cat food, pet food, dog treats, cat treats
+    ` },
+    { id: 'personal', name: 'Personal Care', emoji: '🧴', color: '#8f7fb0', words: `
+      shampoo, conditioner, body wash, soap, bar soap, hand soap, toothpaste, toothbrush, floss, mouthwash,
+      deodorant, razors, shaving cream, lotion, sunscreen, tampons, pads, cotton balls, q tips, qtips,
+      band aids, bandaids, vitamins, medicine, ibuprofen, tylenol, advil, allergy medicine, lip balm,
+      chapstick, face wash, makeup, contact solution, dry shampoo, hair ties
+    ` },
+    { id: 'other', name: 'Everything Else', emoji: '🧺', color: '#9b8f80', words: '' },
+  ];
+
+  // Words that describe an amount or package, not the item itself.
+  const DESCRIPTORS = new Set(('organic fresh large small big medium bag bags box boxes pack packs package ' +
+    'bottle bottles jar jars can cans dozen lb lbs pound pounds oz ounce ounces gallon gallons ' +
+    'of a an some more extra few couple bunch bunches head heads container containers carton cartons ' +
+    'x ct pk g kg').split(' '));
+
+  function singular(w) {
+    if (w.length <= 3) return w;
+    if (w.endsWith('ies')) return w.slice(0, -3) + 'y';
+    if (/(tomato|potato|mango)es$/.test(w)) return w.slice(0, -2);
+    if (w.endsWith('s') && !w.endsWith('ss') && !w.endsWith('us')) return w.slice(0, -1);
+    return w;
+  }
+
+  function tokens(text) {
+    return text.toLowerCase()
+      .replace(/&/g, ' and ')
+      .replace(/[’']/g, '')
+      .replace(/[^a-z0-9%\s]/g, ' ')
+      .split(/\s+/)
+      .filter(w => w && !/^\d+(\.\d+)?$/.test(w) && !DESCRIPTORS.has(w));
+  }
+
+  // A phrase is stored with its last word singularized, so "chicken breasts" and
+  // "chicken breast" both find the same entry.
+  function phraseKey(words) {
+    return words.slice(0, -1).concat(singular(words[words.length - 1])).join(' ');
+  }
+
+  const LOOKUP = new Map();
+  for (const cat of CATEGORIES) {
+    for (const raw of cat.words.split(',')) {
+      const words = tokens(raw);
+      if (!words.length) continue;
+      const key = phraseKey(words);
+      if (!LOOKUP.has(key)) LOOKUP.set(key, cat.id);
+    }
+  }
+
+  function cleanKey(name) {
+    const words = tokens(name);
+    return words.length ? phraseKey(words) : '';
+  }
+
+  function guessCategory(name, overrides) {
+    const key = cleanKey(name);
+    if (!key) return 'other';
+    if (overrides && overrides[key]) return overrides[key];
+    const words = tokens(name);
+    if (words[0] === 'frozen') return 'frozen';
+    for (let n = Math.min(4, words.length); n >= 1; n--) {
+      // Scan right to left: the last words are usually the noun ("chocolate milk" → milk).
+      for (let i = words.length - n; i >= 0; i--) {
+        const slice = words.slice(i, i + n);
+        const hit = LOOKUP.get(phraseKey(slice)) || LOOKUP.get(slice.join(' '));
+        if (hit) return hit;
+      }
+    }
+    return 'other';
+  }
+
+  const byId = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+  const api = { CATEGORIES, byId, guessCategory, cleanKey };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Aisles = api;
+})(this);

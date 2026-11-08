@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Our Kitchen</title>
+<meta name="theme-color" content="#d9483b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Our Kitchen">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧺</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Patrick+Hand&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6ead6;
+    --paper: #fffaf0;
+    --paper-line: #e9dcc6;
+    --margin-line: #f0a99f;
+    --ink: #4a3a2f;
+    --ink-soft: #8a7563;
+    --tomato: #d9483b;
+    --tomato-dark: #b8382d;
+    --sage: #7e9c62;
+    --mustard: #e8b04b;
+    --tape: rgba(232, 176, 75, .55);
+    --check-bg: #fff3dc;
+    --shadow: 0 2px 0 rgba(74,58,47,.08), 0 10px 24px -8px rgba(74,58,47,.25);
+    --gingham-a: rgba(217,72,59,.85);
+    --gingham-b: rgba(217,72,59,.45);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #2a211b; --paper: #3a2e25; --paper-line: #4a3c31; --margin-line: #7a4a43;
+      --ink: #f3e6d3; --ink-soft: #b8a38d; --tape: rgba(232,176,75,.35); --check-bg: #46372b;
+      --shadow: 0 2px 0 rgba(0,0,0,.2), 0 12px 28px -10px rgba(0,0,0,.6);
+      --gingham-a: rgba(217,72,59,.7); --gingham-b: rgba(217,72,59,.35);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #2a211b; --paper: #3a2e25; --paper-line: #4a3c31; --margin-line: #7a4a43;
+    --ink: #f3e6d3; --ink-soft: #b8a38d; --tape: rgba(232,176,75,.35); --check-bg: #46372b;
+    --shadow: 0 2px 0 rgba(0,0,0,.2), 0 12px 28px -10px rgba(0,0,0,.6);
+    --gingham-a: rgba(217,72,59,.7); --gingham-b: rgba(217,72,59,.35);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    background-image: radial-gradient(rgba(74,58,47,.06) 1px, transparent 1.5px);
+    background-size: 18px 18px;
+    color: var(--ink);
+    font-family: 'Nunito', system-ui, sans-serif;
+    min-height: 100vh;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  [hidden] { display: none !important; }
+
+  /* ---------- tablecloth header ---------- */
+  .gingham {
+    height: 22px;
+    background:
+      repeating-linear-gradient(90deg, var(--gingham-b) 0 14px, transparent 14px 28px),
+      repeating-linear-gradient(0deg, var(--gingham-b) 0 14px, transparent 14px 28px),
+      #fff6ee;
+    border-bottom: 3px dashed var(--gingham-a);
+  }
+  :root[data-theme="dark"] .gingham { background-color: #3a2e25; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .gingham { background-color: #3a2e25; } }
+
+  header.top {
+    max-width: 640px; margin: 0 auto; padding: 22px 16px 6px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .logo {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: var(--tomato); display: grid; place-items: center;
+    font-size: 28px; box-shadow: var(--shadow); transform: rotate(-8deg);
+    flex-shrink: 0;
+  }
+  .title { flex: 1; min-width: 0; }
+  .title h1 {
+    font-family: 'Caveat Brush', cursive; font-weight: 400;
+    font-size: clamp(32px, 8vw, 42px); line-height: 1; margin: 0; color: var(--tomato);
+  }
+  .title p { margin: 2px 0 0; color: var(--ink-soft); font-size: 14px; font-weight: 700; }
+  .icon-btn {
+    border: 0; background: var(--paper); width: 40px; height: 40px; border-radius: 50%;
+    box-shadow: var(--shadow); font-size: 18px; flex-shrink: 0;
+    display: grid; place-items: center; transition: transform .15s;
+  }
+  .icon-btn:active { transform: scale(.92); }
+
+  nav.tabs {
+    max-width: 640px; margin: 8px auto 0; padding: 0 16px;
+    display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  }
+  .tab {
+    border: 2px solid var(--ink); background: var(--mustard); color: #4a3a2f;
+    padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px;
+    white-space: nowrap; box-shadow: 2px 2px 0 var(--ink);
+  }
+  .tab.soon {
+    background: transparent; color: var(--ink-soft); border: 2px dashed var(--ink-soft);
+    box-shadow: none; cursor: default;
+  }
+
+  main { max-width: 640px; margin: 0 auto; padding: 18px 16px 120px; }
+
+  /* ---------- notepad card ---------- */
+  .notepad {
+    position: relative; background: var(--paper); border-radius: 6px 6px 14px 14px;
+    box-shadow: var(--shadow);
+    padding: 34px 18px 22px 18px;
+  }
+  .notepad::before { /* washi tape */
+    content: ''; position: absolute; top: -12px; left: 50%; width: 120px; height: 26px;
+    transform: translateX(-50%) rotate(-2deg);
+    background: repeating-linear-gradient(45deg, var(--tape) 0 6px, rgba(255,255,255,.25) 6px 12px);
+    border-radius: 2px;
+  }
+  .notepad h2 {
+    font-family: 'Caveat Brush', cursive; font-weight: 400; font-size: 30px;
+    margin: 0 0 4px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  }
+  .notepad h2 small {
+    font-family: 'Patrick Hand', cursive; font-size: 18px; color: var(--ink-soft);
+  }
+
+  /* ---------- add form ---------- */
+  form.add { display: flex; gap: 10px; margin-top: 12px; }
+  .add input {
+    flex: 1; min-width: 0;
+    font-family: 'Patrick Hand', cursive; font-size: 22px; color: var(--ink);
+    background: transparent; border: 0; border-bottom: 3px dotted var(--ink-soft);
+    padding: 6px 2px; outline: none;
+  }
+  .add input:focus { border-bottom-color: var(--tomato); border-bottom-style: solid; }
+  .add input::placeholder { color: var(--ink-soft); opacity: .7; }
+  .plus {
+    width: 52px; height: 52px; border-radius: 50%; border: 0; flex-shrink: 0;
+    background: var(--tomato); color: #fff; font-size: 30px; font-weight: 800; line-height: 1;
+    box-shadow: 0 4px 0 var(--tomato-dark); transition: transform .1s, box-shadow .1s;
+  }
+  .plus:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--tomato-dark); }
+
+  .guess {
+    margin-top: 10px; min-height: 30px; display: flex; align-items: center; gap: 8px;
+    font-size: 14px; color: var(--ink-soft); font-weight: 700;
+  }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 2px solid currentColor; border-radius: 999px; padding: 2px 10px 2px 8px;
+    background: var(--paper); font-weight: 800; font-size: 14px;
+  }
+  .guess .chip { animation: pop .25s ease-out; }
+
+  .progress {
+    margin: 18px 0 4px; display: flex; align-items: center; gap: 10px;
+    font-family: 'Patrick Hand', cursive; font-size: 18px; color: var(--ink-soft);
+  }
+  .bar { flex: 1; height: 12px; border-radius: 99px; background: var(--paper-line); overflow: hidden; }
+  .bar span {
+    display: block; height: 100%; width: 0; border-radius: 99px;
+    background: repeating-linear-gradient(45deg, var(--sage) 0 8px, #94b178 8px 16px);
+    transition: width .4s cubic-bezier(.3,1.4,.6,1);
+  }
+
+  /* ---------- aisles ---------- */
+  .aisle { margin-top: 22px; }
+  .aisle-head {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 4px 14px 4px 10px; border-radius: 10px 999px 999px 10px;
+    color: #fff; font-weight: 800; font-size: 15px; letter-spacing: .2px;
+    transform: rotate(-1.2deg); box-shadow: 2px 2px 0 rgba(74,58,47,.25);
+  }
+  .aisle-head .emoji { font-size: 18px; }
+  .aisle-head .count {
+    background: rgba(255,255,255,.3); border-radius: 99px; padding: 0 8px; font-size: 13px;
+  }
+  ul.items { list-style: none; margin: 6px 0 0; padding: 0; }
+  li.item {
+    display: flex; align-items: center; gap: 10px;
+    min-height: 48px; padding: 4px 2px 4px 6px;
+    border-bottom: 2px solid var(--paper-line);
+    animation: slideIn .3s ease-out;
+  }
+  li.item.wiggle { animation: wiggle .5s ease-in-out; }
+  .check {
+    width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%;
+    border: 2.5px solid var(--ink-soft); background: transparent;
+    display: grid; place-items: center; padding: 0;
+    transition: background .2s, border-color .2s, transform .15s;
+  }
+  .check svg { width: 18px; height: 18px; stroke: #fff; stroke-width: 3.5; fill: none;
+    stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24;
+    transition: stroke-dashoffset .3s ease-out .05s; }
+  .check:active { transform: scale(.85); }
+  li.done .check { background: var(--sage); border-color: var(--sage); }
+  li.done .check svg { stroke-dashoffset: 0; }
+  .name {
+    flex: 1; min-width: 0; font-family: 'Patrick Hand', cursive; font-size: 22px;
+    overflow-wrap: anywhere; position: relative; cursor: pointer; user-select: none;
+    background: none; border: 0; text-align: left; padding: 0; line-height: 1.15;
+  }
+  li.done .name { color: var(--ink-soft); }
+  li.done .name span {
+    background-image: linear-gradient(var(--tomato), var(--tomato));
+    background-repeat: no-repeat; background-position: 0 58%; background-size: 100% 2.5px;
+    animation: strike .3s ease-out;
+  }
+  .who {
+    width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+    display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff;
+  }
+  .mini {
+    border: 0; background: transparent; width: 36px; height: 36px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 17px; flex-shrink: 0; opacity: .75;
+  }
+  .mini:hover, .mini:focus-visible { background: var(--check-bg); opacity: 1; }
+
+  .empty { text-align: center; padding: 30px 10px 10px; }
+  .empty .big { font-size: 64px; display: inline-block; animation: bob 2.4s ease-in-out infinite; }
+  .empty p { font-family: 'Patrick Hand', cursive; font-size: 22px; margin: 8px 0 0; }
+  .empty small { color: var(--ink-soft); font-weight: 700; }
+
+  .clear {
+    display: block; margin: 26px auto 0; border: 2px solid var(--ink);
+    background: var(--paper); padding: 10px 20px; border-radius: 999px; font-weight: 800;
+    box-shadow: 3px 3px 0 var(--ink); transition: transform .1s, box-shadow .1s;
+  }
+  .clear:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+
+  /* ---------- auth ---------- */
+  .auth { max-width: 400px; margin: 10px auto 0; }
+  .auth p.lead { font-family: 'Patrick Hand', cursive; font-size: 20px; margin: 0 0 14px; color: var(--ink-soft); }
+  .field { display: block; margin-bottom: 14px; }
+  .field span { display: block; font-weight: 800; font-size: 13px; margin-bottom: 4px; color: var(--ink-soft); }
+  .field input {
+    width: 100%; font: 600 17px 'Nunito', sans-serif; color: var(--ink);
+    padding: 11px 14px; border-radius: 12px; border: 2px solid var(--paper-line);
+    background: var(--bg); outline: none;
+  }
+  .field input:focus { border-color: var(--tomato); }
+  .btn {
+    width: 100%; border: 0; border-radius: 14px; padding: 13px; font-weight: 800; font-size: 17px;
+    background: var(--tomato); color: #fff; box-shadow: 0 4px 0 var(--tomato-dark);
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--tomato-dark); }
+  .btn[disabled] { opacity: .6; }
+  .link { background: none; border: 0; color: var(--tomato); font-weight: 800; text-decoration: underline; padding: 0; }
+  .switch { text-align: center; margin-top: 14px; font-size: 14px; font-weight: 700; color: var(--ink-soft); }
+  .msg { margin-top: 12px; font-weight: 700; font-size: 14px; text-align: center; }
+  .msg.err { color: var(--tomato); }
+  .msg.ok { color: var(--sage); }
+
+  /* ---------- aisle picker sheet ---------- */
+  .scrim {
+    position: fixed; inset: 0; background: rgba(42,33,27,.45); z-index: 20;
+    display: flex; align-items: flex-end; justify-content: center;
+    animation: fade .2s ease-out;
+  }
+  .sheet {
+    background: var(--paper); width: 100%; max-width: 640px;
+    border-radius: 22px 22px 0 0; padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
+    box-shadow: 0 -10px 30px rgba(0,0,0,.25); animation: up .25s cubic-bezier(.3,1.3,.6,1);
+    max-height: 85vh; overflow-y: auto;
+  }
+  .sheet h3 { font-family: 'Caveat Brush', cursive; font-weight: 400; font-size: 28px; margin: 0 0 4px; }
+  .sheet p { margin: 0 0 14px; color: var(--ink-soft); font-weight: 700; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .grid button {
+    display: flex; align-items: center; gap: 8px; text-align: left;
+    padding: 10px 12px; border-radius: 14px; border: 2px solid var(--paper-line);
+    background: var(--bg); font-weight: 800; font-size: 14px;
+  }
+  .grid button.on { border-color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+  .grid .emoji { font-size: 20px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 999px;
+    font-weight: 800; font-size: 14px; z-index: 30; display: flex; gap: 12px; align-items: center;
+    animation: up .25s ease-out; max-width: calc(100vw - 32px); box-shadow: var(--shadow);
+  }
+  .toast button { background: none; border: 0; color: var(--mustard); font-weight: 800; text-decoration: underline; padding: 0; }
+
+  .status {
+    font-size: 12px; font-weight: 800; color: var(--ink-soft); display: inline-flex; align-items: center; gap: 5px;
+  }
+  .status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--sage); }
+  .status.off::before { background: var(--mustard); }
+
+  @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+  @keyframes strike { from { background-size: 0 2.5px; } to { background-size: 100% 2.5px; } }
+  @keyframes wiggle { 0%,100% { transform: none; } 20% { transform: rotate(-2deg) scale(1.03); } 40% { transform: rotate(2deg) scale(1.03); } 60% { transform: rotate(-1deg); } 80% { transform: rotate(1deg); } }
+  @keyframes bob { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-8px) rotate(4deg); } }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes up { from { transform: translate(var(--tx, 0), 30px); opacity: 0; } }
+  .toast { --tx: -50%; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="gingham" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="logo" aria-hidden="true">🧺</div>
+  <div class="title">
+    <h1>Our Kitchen</h1>
+    <p id="greeting">a little place for the two of us</p>
+  </div>
+  <button class="icon-btn" id="themeBtn" title="Toggle light/dark" aria-label="Toggle light or dark mode">🌙</button>
+  <button class="icon-btn" id="signOutBtn" title="Sign out" aria-label="Sign out" hidden>👋</button>
+</header>
+
+<nav class="tabs" id="tabs" hidden>
+  <button class="tab" aria-current="page">🛒 Groceries</button>
+  <span class="tab soon">✨ more coming soon</span>
+</nav>
+
+<main>
+  <!-- sign in -->
+  <section class="notepad auth" id="authView" hidden>
+    <h2 id="authTitle">Who's shopping?</h2>
+    <p class="lead" id="authLead">Sign in to see our list.</p>
+    <form id="authForm">
+      <label class="field" id="nameField" hidden><span>Your name</span><input id="authName" autocomplete="given-name" placeholder="e.g. Alex"></label>
+      <label class="field"><span>Email</span><input id="authEmail" type="email" autocomplete="email" required></label>
+      <label class="field"><span>Password</span><input id="authPass" type="password" autocomplete="current-password" minlength="6" required></label>
+      <button class="btn" id="authBtn">Let's go! 🥕</button>
+    </form>
+    <div class="switch"><span id="switchText">First time here?</span> <button class="link" id="switchBtn">Make an account</button></div>
+    <div class="msg" id="authMsg" role="status"></div>
+  </section>
+
+  <!-- not on the household list -->
+  <section class="notepad" id="lockedView" hidden>
+    <div class="empty">
+      <div class="big">🔒</div>
+      <p>This kitchen is members only!</p>
+      <small id="lockedEmail"></small>
+    </div>
+  </section>
+
+  <!-- grocery list -->
+  <section class="notepad" id="listView" hidden>
+    <h2>Grocery list <small id="subtitle"></small></h2>
+    <span class="status" id="status">synced</span>
+    <form class="add" id="addForm" autocomplete="off">
+      <input id="itemInput" maxlength="120" placeholder="Add something yummy…" aria-label="Grocery item" enterkeyhint="done">
+      <button class="plus" aria-label="Add item">+</button>
+    </form>
+    <div class="guess" id="guess"></div>
+    <div class="progress" id="progress" hidden>
+      <span id="progressText"></span>
+      <div class="bar"><span id="progressBar"></span></div>
+    </div>
+    <div id="aisles"></div>
+    <button class="clear" id="clearBtn" hidden></button>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="categories.js"></script>
+<script>
+// ---------- config ----------
+const SUPABASE_URL = 'https://lrknpkpkecvstrlaxyab.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxya25wa3BrZWN2c3RybGF4eWFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQwOTcwOTIsImV4cCI6MjEwOTY3MzA5Mn0.uiE9Ossy15XEvun3wzXT8SMgAIdUBwa5X3220OvaDhQ';
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const { CATEGORIES, byId, guessCategory, cleanKey } = window.Aisles;
+
+const $ = id => document.getElementById(id);
+const state = { user: null, me: '', items: new Map(), overrides: {}, pendingCat: null, channel: null };
+
+// ---------- theme ----------
+function applyTheme(t) {
+  if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  const dark = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  $('themeBtn').textContent = dark ? '☀️' : '🌙';
+}
+try { applyTheme(localStorage.getItem('theme')); } catch { applyTheme(null); }
+$('themeBtn').onclick = () => {
+  const dark = $('themeBtn').textContent === '🌙';
+  applyTheme(dark ? 'dark' : 'light');
+  try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch {}
+};
+
+// ---------- little helpers ----------
+const PALETTE = ['#d9483b', '#7e9c62', '#5f9cbf', '#b86f97', '#d99a2b', '#8f7fb0'];
+function colorFor(name) {
+  let h = 0; for (const c of name || '?') h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+}
+function el(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') n.className = v;
+    else if (k === 'style') n.style.cssText = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null) n.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null) n.append(kid);
+  return n;
+}
+let toastTimer;
+function toast(text, action) {
+  document.querySelector('.toast')?.remove();
+  clearTimeout(toastTimer);
+  const t = el('div', { class: 'toast', role: 'status' }, text);
+  if (action) t.append(el('button', { onclick: () => { action.fn(); t.remove(); } }, action.label));
+  document.body.append(t);
+  toastTimer = setTimeout(() => t.remove(), action ? 5000 : 2600);
+}
+function setStatus(ok) {
+  $('status').classList.toggle('off', !ok);
+  $('status').textContent = ok ? 'live with your partner' : 'reconnecting…';
+}
+
+// ---------- auth ----------
+let signUpMode = false;
+function setAuthMode(up) {
+  signUpMode = up;
+  $('nameField').hidden = !up;
+  $('authTitle').textContent = up ? 'Pull up a chair!' : "Who's shopping?";
+  $('authLead').textContent = up ? 'Make an account with the email that was added to the kitchen.' : 'Sign in to see our list.';
+  $('authBtn').textContent = up ? 'Create account 🍳' : "Let's go! 🥕";
+  $('switchText').textContent = up ? 'Already have one?' : 'First time here?';
+  $('switchBtn').textContent = up ? 'Sign in' : 'Make an account';
+  $('authPass').autocomplete = up ? 'new-password' : 'current-password';
+  $('authMsg').textContent = '';
+}
+$('switchBtn').onclick = () => setAuthMode(!signUpMode);
+
+$('authForm').onsubmit = async e => {
+  e.preventDefault();
+  const email = $('authEmail').value.trim(), password = $('authPass').value;
+  const msg = $('authMsg'); msg.className = 'msg'; msg.textContent = '';
+  $('authBtn').disabled = true;
+  try {
+    if (signUpMode) {
+      const name = $('authName').value.trim() || email.split('@')[0];
+      const { data, error } = await db.auth.signUp({
+        email, password,
+        options: { data: { name }, emailRedirectTo: location.origin + location.pathname },
+      });
+      if (error) throw error;
+      if (!data.session) {
+        setAuthMode(false);
+        msg.className = 'msg ok';
+        msg.textContent = '📬 Check your inbox to confirm your email, then sign in here.';
+      }
+    } else {
+      const { error } = await db.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+    }
+  } catch (err) {
+    msg.className = 'msg err';
+    msg.textContent = /invalid login/i.test(err.message) ? "Hmm, that email or password didn't match." : err.message;
+  } finally { $('authBtn').disabled = false; }
+};
+$('signOutBtn').onclick = () => db.auth.signOut();
+
+function show(view) {
+  for (const v of ['authView', 'lockedView', 'listView']) $(v).hidden = v !== view;
+  const inside = view !== 'authView';
+  $('signOutBtn').hidden = !inside;
+  $('tabs').hidden = view !== 'listView';
+}
+
+let lastUserId = 'unset';
+db.auth.onAuthStateChange((_event, session) => {
+  const user = session?.user || null;
+  const id = user?.id || null;
+  if (id === lastUserId) return; // token refreshes fire this too; ignore them
+  lastUserId = id;
+  // Defer: supabase-js warns against awaiting other calls inside this callback.
+  setTimeout(() => onUser(user), 0);
+});
+
+async function onUser(user) {
+  state.user = user;
+  if (state.channel) { db.removeChannel(state.channel); state.channel = null; }
+  if (!user) {
+    state.items.clear();
+    $('greeting').textContent = 'a little place for the two of us';
+    setAuthMode(false); show('authView'); return;
+  }
+  state.me = user.user_metadata?.name || user.email.split('@')[0];
+  $('greeting').textContent = `hi ${state.me}! ${pick(['🍓', '🥐', '🧀', '🍋', '🥑'])}`;
+
+  const { data: members, error } = await db.from('household_members').select('email');
+  if (error || !members?.length) {
+    $('lockedEmail').textContent = `${user.email} isn't on the household list yet. Ask your partner to add you!`;
+    show('lockedView'); return;
+  }
+  show('listView');
+  await loadAll();
+  subscribe();
+}
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+// ---------- data ----------
+async function loadAll() {
+  const [items, overrides] = await Promise.all([
+    db.from('grocery_items').select('*').order('created_at'),
+    db.from('category_overrides').select('*'),
+  ]);
+  if (items.error) { toast('Could not load the list 😢'); return; }
+  state.items = new Map(items.data.map(i => [i.id, i]));
+  state.overrides = Object.fromEntries((overrides.data || []).map(o => [o.name, o.category]));
+  render();
+}
+
+function subscribe() {
+  state.channel = db.channel('groceries')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'grocery_items' }, p => {
+      if (p.eventType === 'DELETE') state.items.delete(p.old.id);
+      else {
+        const isNew = !state.items.has(p.new.id);
+        state.items.set(p.new.id, p.new);
+        if (isNew && p.eventType === 'INSERT' && p.new.added_by !== state.me) {
+          toast(`${p.new.added_by || 'Someone'} added ${p.new.name} ✨`);
+        }
+      }
+      render();
+    })
+    .subscribe(s => setStatus(s === 'SUBSCRIBED'));
+}
+// Phones pause sockets in the background; catch up when we come back.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && state.user && !$('listView').hidden) loadAll();
+});
+
+async function mutate(fn, rollback) {
+  const { error } = await fn();
+  if (error) { rollback?.(); render(); toast('Oops, that didn’t save. Try again?'); console.error(error); }
+}
+
+// ---------- adding ----------
+const input = $('itemInput');
+input.addEventListener('input', updateGuess);
+function updateGuess() {
+  const v = input.value.trim();
+  const box = $('guess'); box.replaceChildren();
+  if (!v) { state.pendingCat = null; return; }
+  const catId = state.pendingCat?.forText === cleanKey(v) ? state.pendingCat.id : guessCategory(v, state.overrides);
+  const cat = byId[catId];
+  box.append('goes in ', el('button', {
+    class: 'chip', type: 'button', style: `color:${cat.color}; cursor:pointer`,
+    title: 'Pick a different aisle',
+    onclick: () => openPicker(catId, id => { state.pendingCat = { id, forText: cleanKey(input.value) }; updateGuess(); input.focus(); }),
+  }, cat.emoji, ' ', cat.name, ' ▾'));
+}
+
+$('addForm').onsubmit = async e => {
+  e.preventDefault();
+  const name = input.value.trim().replace(/\s+/g, ' ');
+  if (!name) { input.focus(); return; }
+  const key = cleanKey(name);
+  const chosen = state.pendingCat?.forText === key ? state.pendingCat.id : null;
+  const category = chosen || guessCategory(name, state.overrides);
+  input.value = ''; state.pendingCat = null; updateGuess(); input.focus();
+
+  // Already on the list? Give it a wiggle instead of adding twice.
+  const dupe = [...state.items.values()].find(i => i.name.toLowerCase() === name.toLowerCase());
+  if (dupe) {
+    if (dupe.checked) { toggle(dupe); toast(`${dupe.name} is back on the list`); }
+    else toast(`${dupe.name} is already on the list 😊`);
+    render(dupe.id); return;
+  }
+
+  if (chosen && chosen !== guessCategory(name)) rememberAisle(name, chosen);
+  const item = { id: crypto.randomUUID(), name, category, checked: false, added_by: state.me, created_at: new Date().toISOString() };
+  state.items.set(item.id, item); render();
+  mutate(() => db.from('grocery_items').insert(item), () => state.items.delete(item.id));
+};
+
+function rememberAisle(name, category) {
+  const key = cleanKey(name);
+  if (!key) return;
+  state.overrides[key] = category;
+  db.from('category_overrides').upsert({ name: key, category }).then(({ error }) => error && console.error(error));
+}
+
+// ---------- item actions ----------
+function toggle(item) {
+  const was = item.checked;
+  item.checked = !was; render();
+  mutate(() => db.from('grocery_items').update({ checked: item.checked }).eq('id', item.id), () => { item.checked = was; });
+}
+function remove(item) {
+  state.items.delete(item.id); render();
+  mutate(() => db.from('grocery_items').delete().eq('id', item.id), () => state.items.set(item.id, item));
+  toast(`Removed ${item.name}`, { label: 'Undo', fn: () => restore([item]) });
+}
+function restore(list) {
+  for (const i of list) state.items.set(i.id, i);
+  render();
+  mutate(() => db.from('grocery_items').upsert(list));
+}
+function move(item) {
+  openPicker(item.category, id => {
+    if (id === item.category) return;
+    const was = item.category;
+    item.category = id; render();
+    rememberAisle(item.name, id);
+    mutate(() => db.from('grocery_items').update({ category: id }).eq('id', item.id), () => { item.category = was; });
+    toast(`Got it! I'll remember ${item.name} goes in ${byId[id].name}`);
+  });
+}
+$('clearBtn').onclick = () => {
+  const done = [...state.items.values()].filter(i => i.checked);
+  if (!done.length) return;
+  for (const i of done) state.items.delete(i.id);
+  render();
+  mutate(() => db.from('grocery_items').delete().in('id', done.map(i => i.id)), () => done.forEach(i => state.items.set(i.id, i)));
+  toast(`Cleared ${done.length} item${done.length > 1 ? 's' : ''} 🧺`, { label: 'Undo', fn: () => restore(done) });
+};
+
+// ---------- aisle picker ----------
+function openPicker(current, onPick) {
+  const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  const scrim = el('div', { class: 'scrim', onclick: e => { if (e.target === scrim) close(); } },
+    el('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Choose an aisle' },
+      el('h3', {}, 'Which aisle?'),
+      el('p', {}, "I'll remember your pick for next time."),
+      el('div', { class: 'grid' }, CATEGORIES.map(c =>
+        el('button', { class: c.id === current ? 'on' : '', onclick: () => { close(); onPick(c.id); } },
+          el('span', { class: 'emoji' }, c.emoji), c.name)))));
+  document.body.append(scrim);
+  document.addEventListener('keydown', onKey);
+  scrim.querySelector('.on, button')?.focus();
+}
+
+// ---------- render ----------
+const CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+let rendered = new Set();
+function render(wiggleId) {
+  const items = [...state.items.values()];
+  const total = items.length, done = items.filter(i => i.checked).length;
+  const left = total - done;
+
+  $('subtitle').textContent = total ? (left ? `${left} thing${left > 1 ? 's' : ''} to grab` : 'all done!') : '';
+  $('progress').hidden = !total;
+  $('progressText').textContent = `${done}/${total} in the cart`;
+  $('progressBar').style.width = total ? `${(done / total) * 100}%` : '0';
+  $('clearBtn').hidden = !done;
+  $('clearBtn').textContent = `🧺 Clear ${done} from the cart`;
+
+  const wrap = $('aisles');
+  if (!total) {
+    wrap.replaceChildren(el('div', { class: 'empty' },
+      el('div', { class: 'big' }, '🥗'),
+      el('p', {}, 'The list is empty. Fridge must be full!'),
+      el('small', {}, 'Add something above and it’ll find its aisle.')));
+    rendered = new Set(); return;
+  }
+
+  const groups = CATEGORIES.map(c => ({ c, list: items.filter(i => (byId[i.category] ? i.category : 'other') === c.id) }))
+    .filter(g => g.list.length);
+
+  wrap.replaceChildren(...groups.map(({ c, list }) => {
+    list.sort((a, b) => (a.checked - b.checked) || a.created_at.localeCompare(b.created_at));
+    const remaining = list.filter(i => !i.checked).length;
+    return el('section', { class: 'aisle' },
+      el('div', { class: 'aisle-head', style: `background:${c.color}` },
+        el('span', { class: 'emoji' }, c.emoji), c.name,
+        el('span', { class: 'count' }, remaining ? String(remaining) : '✓')),
+      el('ul', { class: 'items' }, list.map(i => {
+        const li = el('li', { class: 'item' + (i.checked ? ' done' : '') + (i.id === wiggleId ? ' wiggle' : '') });
+        if (rendered.has(i.id) && i.id !== wiggleId) li.style.animation = 'none';
+        const chk = el('button', { class: 'check', 'aria-label': (i.checked ? 'Uncheck ' : 'Check off ') + i.name, 'aria-pressed': String(i.checked), onclick: () => toggle(i) });
+        chk.innerHTML = CHECK_SVG;
+        const who = i.added_by || '?';
+        li.append(
+          chk,
+          el('button', { class: 'name', onclick: () => toggle(i), tabindex: '-1' }, el('span', {}, i.name)),
+          el('span', { class: 'who', style: `background:${colorFor(who)}`, title: `added by ${who}` }, who[0].toUpperCase()),
+          el('button', { class: 'mini', title: 'Move to another aisle', 'aria-label': `Move ${i.name} to another aisle`, onclick: () => move(i) }, '🏷️'),
+          el('button', { class: 'mini', title: 'Remove', 'aria-label': `Remove ${i.name}`, onclick: () => remove(i) }, '✕'),
+        );
+        return li;
+      })));
+  }));
+  rendered = new Set(items.map(i => i.id));
+}
+</script>
+</body>
+</html>
