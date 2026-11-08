@@ -112,6 +112,7 @@
     if (w.length <= 3) return w;
     if (w.endsWith('ies')) return w.slice(0, -3) + 'y';
     if (/(tomato|potato|mango)es$/.test(w)) return w.slice(0, -2);
+    if (/(ch|sh|x|ss)es$/.test(w)) return w.slice(0, -2); // peaches, radishes
     if (w.endsWith('s') && !w.endsWith('ss') && !w.endsWith('us')) return w.slice(0, -1);
     return w;
   }
@@ -163,7 +164,42 @@
     return 'other';
   }
 
+  // Everyday items offered by autocomplete, taken from the keyword lists above.
+  // Skip words that only make sense as part of a longer name.
+  const NOT_SUGGESTIONS = new Set(['tp', 'pop', 'deli', 'canned', 'frozen', 'produce', 'loaf', 'roll', 'bun',
+    'roast', 'rib', 'brat', 'ice', 'swiss', 'cocoa', 'vanilla', 'stock', 'litter', 'cleaner', 'dressing',
+    'seasoning', 'spices', 'snacks', 'fruit', 'veggies', 'vegetables', 'salad', 'pepper', 'oil', 'soap', 'qtips',
+    'bandaids', 'lunchmeat', 'lightbulbs', 'breadcrumbs', 'cuties', 'ziploc']);
+  // Things you buy several of read better as plurals ("eggs", "chicken wings").
+  const COUNTABLE = new Set(('apple banana orange lemon lime grape strawberry blueberry raspberry blackberry cherry ' +
+    'peach pear plum mango kiwi avocado tomato potato yam onion scallion shallot carrot cucumber zucchini pepper ' +
+    'jalapeno poblano mushroom bean sprout beet radish leek clementine nectarine fig apricot ' +
+    'bagel croissant muffin roll bun tortilla cupcake donut doughnut wrap scone ' +
+    'breast thigh wing tender drumstick chop rib sausage dog meatball prawn scallop mussel clam ' +
+    'egg popsicle pop dumpling potsticker sandwich nugget pickle chip pretzel cookie oreo gummy cake bar ' +
+    'bulb plate cup razor pad bag').split(' '));
+  function plural(name) {
+    const words = name.split(' '), last = words[words.length - 1];
+    if (!COUNTABLE.has(last)) return name;
+    words[words.length - 1] =
+      /[^aeiou]y$/.test(last) ? last.slice(0, -1) + 'ies' :
+      /(tomato|potato|mango)$/.test(last) ? last + 'es' :
+      /(ch|sh|s|x)$/.test(last) ? last + 'es' : last + 's';
+    return words.join(' ');
+  }
+
+  const COMMON = [];
+  const seen = new Set();
+  for (const cat of CATEGORIES) {
+    for (const raw of cat.words.split(',')) {
+      const name = plural(raw.trim().replace(/\s+/g, ' '));
+      if (!name || NOT_SUGGESTIONS.has(name) || seen.has(name)) continue;
+      seen.add(name);
+      COMMON.push({ name, category: cat.id });
+    }
+  }
+
   const byId = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
-  const api = { CATEGORIES, byId, guessCategory, cleanKey };
+  const api = { CATEGORIES, COMMON, byId, guessCategory, cleanKey };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Aisles = api;
 })(this);

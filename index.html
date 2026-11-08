@@ -149,6 +149,33 @@
   }
   .plus:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--tomato-dark); }
 
+  /* ---------- autocomplete ---------- */
+  .add-wrap { position: relative; }
+  .suggest {
+    position: absolute; left: -6px; right: -6px; top: calc(100% + 6px); z-index: 10;
+    list-style: none; margin: 0; padding: 6px;
+    background: var(--paper); border: 2px solid var(--ink); border-radius: 16px;
+    box-shadow: 3px 3px 0 var(--ink), var(--shadow);
+    animation: drop .15s ease-out; max-height: 60vh; overflow-y: auto;
+  }
+  .suggest li {
+    display: flex; align-items: center; gap: 10px; min-height: 44px;
+    padding: 6px 8px 6px 10px; border-radius: 10px; cursor: pointer;
+  }
+  .suggest li[aria-selected="true"] { background: var(--check-bg); }
+  .suggest .s-emoji { font-size: 18px; width: 22px; text-align: center; flex-shrink: 0; }
+  .suggest .s-name { flex: 1; min-width: 0; font-family: 'Patrick Hand', cursive; font-size: 21px; overflow-wrap: anywhere; }
+  .suggest .s-name b { color: var(--tomato); font-weight: 400; }
+  .suggest .s-meta { font-size: 12px; font-weight: 800; color: var(--ink-soft); white-space: nowrap; }
+  .suggest .s-heart { color: var(--tomato); }
+  .suggest .forget {
+    border: 0; background: none; width: 30px; height: 30px; border-radius: 50%;
+    color: var(--ink-soft); font-size: 13px; flex-shrink: 0; display: grid; place-items: center;
+  }
+  .suggest .forget:hover { background: var(--paper-line); }
+  .suggest li.on-list { opacity: .55; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-4px); } }
+
   .guess {
     margin-top: 10px; min-height: 30px; display: flex; align-items: center; gap: 8px;
     font-size: 14px; color: var(--ink-soft); font-weight: 700;
@@ -353,10 +380,15 @@
   <section class="notepad" id="listView" hidden>
     <h2>Grocery list <small id="subtitle"></small></h2>
     <span class="status" id="status">synced</span>
-    <form class="add" id="addForm" autocomplete="off">
-      <input id="itemInput" maxlength="120" placeholder="Add something yummy…" aria-label="Grocery item" enterkeyhint="done">
-      <button class="plus" aria-label="Add item">+</button>
-    </form>
+    <div class="add-wrap">
+      <form class="add" id="addForm" autocomplete="off">
+        <input id="itemInput" maxlength="120" placeholder="Add something yummy…" aria-label="Grocery item"
+          enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest"
+          autocapitalize="none" autocorrect="off" spellcheck="false">
+        <button class="plus" aria-label="Add item">+</button>
+      </form>
+      <ul class="suggest" id="suggest" role="listbox" aria-label="Suggestions" hidden></ul>
+    </div>
     <div class="guess" id="guess"></div>
     <div class="progress" id="progress" hidden>
       <span id="progressText"></span>
@@ -377,7 +409,7 @@ const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const { CATEGORIES, byId, guessCategory, cleanKey } = window.Aisles;
 
 const $ = id => document.getElementById(id);
-const state = { user: null, me: '', items: new Map(), overrides: {}, pendingCat: null, channel: null };
+const state = { user: null, me: '', items: new Map(), overrides: {}, history: new Map(), pendingCat: null, channel: null };
 
 // ---------- theme ----------
 function applyTheme(t) {
@@ -508,13 +540,15 @@ function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
 // ---------- data ----------
 async function loadAll() {
-  const [items, overrides] = await Promise.all([
+  const [items, overrides, history] = await Promise.all([
     db.from('grocery_items').select('*').order('created_at'),
     db.from('category_overrides').select('*'),
+    db.from('item_history').select('*'),
   ]);
   if (items.error) { toast('Could not load the list 😢'); return; }
   state.items = new Map(items.data.map(i => [i.id, i]));
   state.overrides = Object.fromEntries((overrides.data || []).map(o => [o.name, o.category]));
+  state.history = new Map((history.data || []).map(h => [h.name_key, h]));
   render();
 }
 
@@ -527,6 +561,8 @@ function subscribe() {
         state.items.set(p.new.id, p.new);
         if (isNew && p.eventType === 'INSERT' && p.new.added_by !== state.me) {
           toast(`${p.new.added_by || 'Someone'} added ${p.new.name} ✨`);
+          const hk = p.new.name.trim().toLowerCase(), h = state.history.get(hk);
+          state.history.set(hk, { name_key: hk, name: p.new.name.trim(), category: p.new.category, times: (h?.times || 0) + 1, last_added: p.new.created_at });
         }
       }
       render();
@@ -559,14 +595,20 @@ function updateGuess() {
   }, cat.emoji, ' ', cat.name, ' ▾'));
 }
 
-$('addForm').onsubmit = async e => {
+$('addForm').onsubmit = e => {
   e.preventDefault();
-  const name = input.value.trim().replace(/\s+/g, ' ');
+  const active = activeSuggestion();
+  if (active) { addItem(active.name, active.category); return; }
+  addItem(input.value);
+};
+
+function addItem(rawName, knownCategory) {
+  const name = rawName.trim().replace(/\s+/g, ' ');
   if (!name) { input.focus(); return; }
   const key = cleanKey(name);
   const chosen = state.pendingCat?.forText === key ? state.pendingCat.id : null;
-  const category = chosen || guessCategory(name, state.overrides);
-  input.value = ''; state.pendingCat = null; updateGuess(); input.focus();
+  const category = chosen || knownCategory || guessCategory(name, state.overrides);
+  input.value = ''; state.pendingCat = null; updateGuess(); closeSuggest(); input.focus();
 
   // Already on the list? Give it a wiggle instead of adding twice.
   const dupe = [...state.items.values()].find(i => i.name.toLowerCase() === name.toLowerCase());
@@ -579,8 +621,129 @@ $('addForm').onsubmit = async e => {
   if (chosen && chosen !== guessCategory(name)) rememberAisle(name, chosen);
   const item = { id: crypto.randomUUID(), name, category, checked: false, added_by: state.me, created_at: new Date().toISOString() };
   state.items.set(item.id, item); render();
+  // Mirror the database trigger locally so the suggestion is there right away.
+  const hk = name.toLowerCase();
+  const h = state.history.get(hk);
+  state.history.set(hk, { name_key: hk, name, category, times: (h?.times || 0) + 1, last_added: item.created_at });
   mutate(() => db.from('grocery_items').insert(item), () => state.items.delete(item.id));
-};
+}
+
+// ---------- autocomplete ----------
+const suggestBox = $('suggest');
+let suggestions = [], activeIndex = -1;
+
+function wordStart(text, q) {
+  // 0 = text starts with q, 1 = a later word starts with q, 2 = q appears mid-word, -1 = no match
+  const t = text.toLowerCase();
+  if (t.startsWith(q)) return 0;
+  if ((' ' + t.replace(/-/g, ' ')).includes(' ' + q)) return 1;
+  return t.includes(q) ? 2 : -1;
+}
+
+function buildSuggestions(raw) {
+  const q = raw.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!q) return [];
+  const onList = new Set([...state.items.values()].filter(i => !i.checked).map(i => i.name.toLowerCase()));
+  const out = [], taken = new Set();
+
+  // 1) Things you two have bought before: closest match, then most often, then most recent.
+  const mine = [...state.history.values()]
+    .map(h => ({ h, m: wordStart(h.name, q) }))
+    .filter(x => x.m >= 0 && (x.m < 2 || q.length >= 3) && x.h.name.toLowerCase() !== q)
+    .sort((a, b) => a.m - b.m || b.h.times - a.h.times || String(b.h.last_added).localeCompare(String(a.h.last_added)));
+  for (const { h } of mine) {
+    const k = h.name.toLowerCase();
+    if (taken.has(k)) continue;
+    taken.add(k);
+    out.push({ name: h.name, category: byId[h.category] ? h.category : 'other', times: h.times, mine: true, onList: onList.has(k) });
+  }
+
+  // 2) Everyday groceries you haven't added yet. Only once a couple of letters are typed.
+  if (q.length >= 2) {
+    const common = Aisles.COMMON
+      .map(c => ({ c, m: wordStart(c.name, q) }))
+      .filter(x => x.m >= 0 && x.m < 2 && !taken.has(x.c.name) && x.c.name !== q)
+      .sort((a, b) => a.m - b.m || a.c.name.length - b.c.name.length);
+    for (const { c } of common) {
+      taken.add(c.name);
+      out.push({ name: c.name, category: state.overrides[cleanKey(c.name)] || c.category, mine: false, onList: onList.has(c.name) });
+    }
+  }
+  // Items already on the list sink to the bottom.
+  return out.sort((a, b) => a.onList - b.onList).slice(0, 6);
+}
+
+function highlight(name, q) {
+  const i = name.toLowerCase().indexOf(q);
+  if (i < 0 || !q) return [name];
+  return [name.slice(0, i), el('b', {}, name.slice(i, i + q.length)), name.slice(i + q.length)];
+}
+
+function renderSuggest() {
+  const q = input.value.trim().toLowerCase().replace(/\s+/g, ' ');
+  suggestions = document.activeElement === input ? buildSuggestions(input.value) : [];
+  if (activeIndex >= suggestions.length) activeIndex = -1;
+  if (!suggestions.length) { closeSuggest(); return; }
+  suggestBox.replaceChildren(...suggestions.map((s, i) => {
+    const cat = byId[s.category];
+    const meta = s.onList ? 'on the list' : s.mine ? (s.times > 1 ? `bought ${s.times}×` : 'bought before') : cat.name;
+    const li = el('li', {
+      id: `sug-${i}`, role: 'option', 'aria-selected': String(i === activeIndex),
+      class: s.onList ? 'on-list' : '',
+      // pointerdown + preventDefault keeps the keyboard open on phones
+      onpointerdown: e => e.preventDefault(),
+      onclick: () => addItem(s.name, s.category),
+    },
+      el('span', { class: 's-emoji', 'aria-hidden': 'true' }, cat.emoji),
+      el('span', { class: 's-name' }, highlight(s.name, q)),
+      el('span', { class: 's-meta' }, s.mine && !s.onList ? el('span', { class: 's-heart' }, '♥ ') : null, meta),
+    );
+    if (s.mine) li.append(el('button', {
+      class: 'forget', type: 'button', title: 'Stop suggesting this', 'aria-label': `Stop suggesting ${s.name}`,
+      onpointerdown: e => e.preventDefault(),
+      onclick: e => { e.stopPropagation(); forget(s.name); },
+    }, '✕'));
+    return li;
+  }));
+  suggestBox.hidden = false;
+  input.setAttribute('aria-expanded', 'true');
+  if (activeIndex >= 0) input.setAttribute('aria-activedescendant', `sug-${activeIndex}`);
+  else input.removeAttribute('aria-activedescendant');
+}
+
+function closeSuggest() {
+  suggestBox.hidden = true; suggestions = []; activeIndex = -1;
+  input.setAttribute('aria-expanded', 'false');
+  input.removeAttribute('aria-activedescendant');
+}
+function activeSuggestion() { return !suggestBox.hidden && activeIndex >= 0 ? suggestions[activeIndex] : null; }
+
+function forget(name) {
+  const k = name.toLowerCase();
+  const row = state.history.get(k);
+  state.history.delete(k); renderSuggest();
+  mutate(() => db.from('item_history').delete().eq('name_key', k), () => row && state.history.set(k, row));
+}
+
+input.addEventListener('input', () => { activeIndex = -1; renderSuggest(); });
+input.addEventListener('focus', renderSuggest);
+input.addEventListener('blur', () => setTimeout(closeSuggest, 120));
+input.addEventListener('keydown', e => {
+  if (suggestBox.hidden) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const n = suggestions.length, d = e.key === 'ArrowDown' ? 1 : -1;
+    activeIndex = activeIndex < 0 ? (d > 0 ? 0 : n - 1) : (activeIndex + d + n) % n;
+    renderSuggest();
+  } else if (e.key === 'Tab' && suggestions.length) {
+    // Tab fills in the highlighted (or first) suggestion without adding it yet.
+    e.preventDefault();
+    input.value = suggestions[Math.max(activeIndex, 0)].name;
+    activeIndex = -1; updateGuess(); renderSuggest();
+  } else if (e.key === 'Escape') {
+    closeSuggest();
+  }
+});
 
 function rememberAisle(name, category) {
   const key = cleanKey(name);
