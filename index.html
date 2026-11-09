@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Patrick+Hand&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="plants.css" rel="stylesheet">
 <style>
   :root {
     --bg: #f6ead6;
@@ -105,10 +106,12 @@
     padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px;
     white-space: nowrap; box-shadow: 2px 2px 0 var(--ink);
   }
-  .tab.soon {
-    background: transparent; color: var(--ink-soft); border: 2px dashed var(--ink-soft);
-    box-shadow: none; cursor: default;
+  .tab:not([aria-current="page"]) {
+    background: var(--paper); color: var(--ink-soft); border-color: var(--ink-soft);
+    box-shadow: 2px 2px 0 var(--ink-soft);
   }
+  .tab { transition: transform .1s; }
+  .tab:active { transform: translate(1px, 1px); }
 
   main { max-width: 640px; margin: 0 auto; padding: 18px 16px 120px; }
 
@@ -348,8 +351,8 @@
 </header>
 
 <nav class="tabs" id="tabs" hidden>
-  <button class="tab" aria-current="page">🛒 Groceries</button>
-  <span class="tab soon">✨ more coming soon</span>
+  <button class="tab" data-tab="groceries">🛒 Groceries</button>
+  <button class="tab" data-tab="plants">🪴 Plants</button>
 </nav>
 
 <main>
@@ -397,10 +400,14 @@
     <div id="aisles"></div>
     <button class="clear" id="clearBtn" hidden></button>
   </section>
+
+  <!-- plants (filled in by plants.js) -->
+  <section id="plantsView" hidden></section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="categories.js"></script>
+<script src="plants.js"></script>
 <script>
 // ---------- config ----------
 const SUPABASE_URL = 'https://lrknpkpkecvstrlaxyab.supabase.co';
@@ -499,12 +506,26 @@ $('authForm').onsubmit = async e => {
 };
 $('signOutBtn').onclick = () => db.auth.signOut();
 
+// view: 'authView' | 'lockedView' | 'app'. Inside the app, the #hash picks the tab.
+let currentView = 'authView';
+const TABS = { groceries: 'listView', plants: 'plantsView' };
+function currentTab() { const t = location.hash.slice(1); return TABS[t] ? t : 'groceries'; }
 function show(view) {
-  for (const v of ['authView', 'lockedView', 'listView']) $(v).hidden = v !== view;
-  const inside = view !== 'authView';
-  $('signOutBtn').hidden = !inside;
-  $('tabs').hidden = view !== 'listView';
+  currentView = view;
+  const tab = currentTab();
+  $('authView').hidden = view !== 'authView';
+  $('lockedView').hidden = view !== 'lockedView';
+  for (const [name, id] of Object.entries(TABS)) $(id).hidden = view !== 'app' || name !== tab;
+  for (const b of document.querySelectorAll('.tab[data-tab]')) {
+    if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  }
+  $('signOutBtn').hidden = view === 'authView';
+  $('tabs').hidden = view !== 'app';
 }
+for (const b of document.querySelectorAll('.tab[data-tab]')) {
+  b.onclick = () => { history.replaceState(null, '', '#' + b.dataset.tab); show(currentView); };
+}
+window.addEventListener('hashchange', () => show(currentView));
 
 let lastUserId = 'unset';
 db.auth.onAuthStateChange((_event, session) => {
@@ -519,6 +540,7 @@ db.auth.onAuthStateChange((_event, session) => {
 async function onUser(user) {
   state.user = user;
   if (state.channel) { db.removeChannel(state.channel); state.channel = null; }
+  Plants.stop();
   if (!user) {
     state.items.clear();
     $('greeting').textContent = 'a little place for the two of us';
@@ -532,9 +554,10 @@ async function onUser(user) {
     $('lockedEmail').textContent = `${user.email} isn't on the household list yet. Ask your partner to add you!`;
     show('lockedView'); return;
   }
-  show('listView');
+  show('app');
   await loadAll();
   subscribe();
+  Plants.start();
 }
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
@@ -571,7 +594,7 @@ function subscribe() {
 }
 // Phones pause sockets in the background; catch up when we come back.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && state.user && !$('listView').hidden) loadAll();
+  if (document.visibilityState === 'visible' && state.user && currentView === 'app') { loadAll(); Plants.refresh(); }
 });
 
 async function mutate(fn, rollback) {

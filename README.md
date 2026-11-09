@@ -1,10 +1,13 @@
 # Our Kitchen 🧺
 
-A cozy shared dashboard. Right now it has a grocery list that sorts items into store aisles and syncs live between phones.
+A cozy shared dashboard with two tabs:
+- **🛒 Groceries**: a shared list that sorts items into store aisles, with autocomplete.
+- **🪴 Plants**: an animated plant that droops as it gets thirsty. Tap "I watered it!" to log a watering.
 
 ## Files
 - `index.html`: the app
 - `categories.js`: the aisle list and the keywords used to sort items into aisles. Edit it to teach it new words.
+- `plants.js` / `plants.css`: the plant tracker and its drawing.
 
 Backend: Supabase project **home-dashboard** (`lrknpkpkecvstrlaxyab`).
 

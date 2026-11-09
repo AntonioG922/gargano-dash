@@ -1,0 +1,191 @@
+/* ---------- plant page ---------- */
+:root {
+  --water: #4f95c4;
+  --water-dark: #3a7aa6;
+  --water-light: #cfe6f5;
+  --leaf: #4f8a5b;
+  --leaf-dark: #3c6e46;
+  --stem: #6f9a5a;
+  --thirsty: #c4ad55;
+  --pot: #d9734e;
+  --pot-dark: #b85a3a;
+  --soil-dry: #9a7354;
+  --soil-wet: #5a3e2b;
+  --flower-beak: #3d4a6b;
+}
+
+/* Registered so the plant can smoothly perk up / droop. */
+@property --droop { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+.plant-card { text-align: center; padding-top: 30px; }
+.plant-card + .plant-card { margin-top: 28px; }
+
+.plant-name-row { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.plant-name {
+  font-family: 'Caveat Brush', cursive; font-weight: 400; font-size: 34px; line-height: 1.1;
+  margin: 0; color: var(--leaf-dark); overflow-wrap: anywhere;
+}
+:root[data-theme="dark"] .plant-name { color: #9cc58a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .plant-name { color: #9cc58a; } }
+.plant-name-input {
+  font-family: 'Caveat Brush', cursive; font-size: 30px; text-align: center; color: var(--ink);
+  background: transparent; border: 0; border-bottom: 3px solid var(--tomato); outline: none;
+  width: min(280px, 100%);
+}
+.species { margin: 0; color: var(--ink-soft); font-weight: 700; font-size: 13px; letter-spacing: .3px; }
+
+/* the little stage the plant sits on */
+.stage {
+  position: relative; width: min(300px, 100%); margin: 6px auto 0; aspect-ratio: 300 / 345;
+}
+.stage::before { /* sunny window glow */
+  content: ''; position: absolute; left: 12%; right: 12%; top: 6%; aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(232,176,75,.35), rgba(232,176,75,.12) 60%, transparent 70%);
+}
+.plant-svg { position: relative; width: 100%; height: 100%; display: block; overflow: visible;
+  transition: --droop 1.4s cubic-bezier(.3,1.5,.5,1); }
+
+/* Every rotating part is drawn with its base at the soil (150,245) so it pivots there. */
+.leaf, .sway, .flower { transform-box: view-box; transform-origin: 150px 245px; }
+.leaf { transform: rotate(calc(var(--a) * 1deg + var(--dir) * var(--droop) * 26deg)); }
+.sway { animation: sway var(--dur, 4s) ease-in-out var(--delay, 0s) infinite alternate; }
+.flower { transform: rotate(calc(-6deg - var(--droop) * 24deg)); }
+.petal { fill: #ffffff; stroke: #cfc5b2; stroke-width: 1.4; }
+.blade {
+  fill: color-mix(in srgb, var(--leaf) calc(100% - var(--droop) * 60%), var(--thirsty));
+  stroke: color-mix(in srgb, var(--leaf-dark) calc(100% - var(--droop) * 50%), #9c8a3f);
+  stroke-width: 1.5;
+}
+.leaf.back .blade { fill: color-mix(in srgb, var(--leaf-dark) calc(100% - var(--droop) * 60%), var(--thirsty)); }
+.stemline { stroke: var(--stem); stroke-width: 5; stroke-linecap: round; fill: none; }
+.midrib { stroke: rgba(255,255,255,.35); stroke-width: 1.6; fill: none; stroke-linecap: round; }
+.vein { stroke: rgba(255,255,255,.16); stroke-width: 1.2; fill: none; stroke-linecap: round; }
+.split { stroke: var(--paper); stroke-width: 2.2; stroke-linecap: round; }
+.soil { fill: color-mix(in srgb, var(--soil-dry) calc(var(--droop) * 100%), var(--soil-wet)); }
+.pot { fill: var(--pot); }
+.pot-rim { fill: var(--pot-dark); }
+.pot-shine { fill: rgba(255,255,255,.18); }
+.blush { fill: #f2a1a1; opacity: .7; }
+.face-line { stroke: #4a3a2f; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.face-dot { fill: #4a3a2f; }
+
+.whole { transform-box: view-box; transform-origin: 150px 336px; animation: breathe 5s ease-in-out infinite; }
+
+/* moods: only one face shows at a time */
+.face { display: none; }
+.plant-svg[data-mood="happy"] .face.happy,
+.plant-svg[data-mood="ok"] .face.ok,
+.plant-svg[data-mood="thirsty"] .face.thirsty,
+.plant-svg[data-mood="parched"] .face.parched { display: inline; }
+.sweat { fill: #8fc3e6; animation: sweat 2.4s ease-in infinite; }
+.blink { transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; }
+
+/* happy sparkles */
+.sparkle { opacity: 0; fill: var(--mustard); }
+.plant-svg[data-mood="happy"] .sparkle { animation: twinkle 3.2s ease-in-out infinite; }
+
+/* ---------- watering moment ---------- */
+.can, .drops { opacity: 0; }
+.stage.watering .can { animation: can 2.2s ease-in-out both; }
+.can-tilt { transform-box: fill-box; transform-origin: 70% 60%; }
+.stage.watering .can-tilt { animation: tilt 2.2s ease-in-out both; }
+.stage.watering .drops { opacity: 1; }
+.drop { fill: var(--water); opacity: 0; }
+.stage.watering .drop { animation: fall .7s ease-in var(--d) 2; }
+.stage.watering .whole { animation: hop .5s cubic-bezier(.3,1.6,.5,1) 1.7s 2, breathe 5s ease-in-out 2.8s infinite; }
+.hearts { position: absolute; inset: 0; pointer-events: none; }
+.heart {
+  position: absolute; bottom: 30%; font-size: 22px; opacity: 0;
+  animation: floatUp 1.6s ease-out var(--d) forwards;
+}
+
+/* ---------- info ---------- */
+.mood-pill {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 4px;
+  padding: 5px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; color: #fff;
+  box-shadow: 2px 2px 0 rgba(74,58,47,.25); transform: rotate(-1.5deg);
+}
+.mood-pill.happy { background: var(--sage); }
+.mood-pill.ok { background: #8aa86b; }
+.mood-pill.thirsty { background: var(--mustard); color: #4a3a2f; }
+.mood-pill.parched { background: var(--tomato); animation: nudge 2.5s ease-in-out infinite; }
+.mood-pill.new { background: var(--water); }
+
+.last-watered { font-family: 'Patrick Hand', cursive; font-size: 26px; margin: 12px 0 0; line-height: 1.15; }
+.next-drink { margin: 4px 0 0; color: var(--ink-soft); font-weight: 700; font-size: 14px; }
+
+.tank {
+  width: min(260px, 90%); margin: 14px auto 0; height: 16px; border-radius: 99px;
+  background: var(--paper-line); overflow: hidden; position: relative;
+}
+.tank span {
+  position: absolute; inset: 0 auto 0 0; border-radius: 99px;
+  background: repeating-linear-gradient(-45deg, var(--water) 0 8px, #6aaad3 8px 16px);
+  background-size: 22.6px 100%;
+  animation: flow 1.2s linear infinite;
+  transition: width .8s cubic-bezier(.3,1.4,.6,1);
+}
+.tank-label { font-size: 12px; font-weight: 800; color: var(--ink-soft); margin-top: 4px; }
+
+.water-btn {
+  margin: 20px auto 0; display: flex; align-items: center; justify-content: center; gap: 10px;
+  border: 0; border-radius: 999px; padding: 15px 30px; min-width: 230px;
+  background: var(--water); color: #fff; font-weight: 800; font-size: 19px;
+  box-shadow: 0 5px 0 var(--water-dark); transition: transform .1s, box-shadow .1s;
+}
+.water-btn .drop-ico { font-size: 22px; display: inline-block; }
+.water-btn:hover .drop-ico { animation: wobble .6s ease-in-out; }
+.water-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--water-dark); }
+.water-btn[disabled] { opacity: .65; }
+
+.small-actions { margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; font-size: 14px; font-weight: 700; color: var(--ink-soft); }
+.small-actions .link { color: var(--water-dark); }
+:root[data-theme="dark"] .small-actions .link { color: #8fc3e6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .small-actions .link { color: #8fc3e6; } }
+.backdate { display: inline-flex; gap: 6px; align-items: center; }
+.backdate input {
+  font: 700 15px 'Nunito', sans-serif; color: var(--ink); background: var(--bg);
+  border: 2px solid var(--paper-line); border-radius: 10px; padding: 5px 8px;
+}
+
+.stepper { display: inline-flex; align-items: center; gap: 6px; }
+.stepper button {
+  width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink-soft);
+  background: var(--paper); font-weight: 800; line-height: 1; padding: 0;
+}
+.stepper b { color: var(--ink); min-width: 18px; display: inline-block; }
+
+.log { text-align: left; margin: 24px auto 0; max-width: 360px; }
+.log h3 { font-family: 'Caveat Brush', cursive; font-weight: 400; font-size: 24px; margin: 0 0 4px; }
+.log ul { list-style: none; margin: 0; padding: 0; }
+.log li {
+  display: flex; align-items: center; gap: 10px; min-height: 44px;
+  border-bottom: 2px solid var(--paper-line); animation: slideIn .3s ease-out;
+}
+.log .when { flex: 1; font-family: 'Patrick Hand', cursive; font-size: 20px; }
+.log .ago { font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+.log .empty-log { color: var(--ink-soft); font-weight: 700; font-size: 14px; border: 0; }
+
+@keyframes sway { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+@keyframes breathe { 0%,100% { transform: scale(1, 1); } 50% { transform: scale(1.012, .992); } }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes sweat { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
+@keyframes twinkle { 0%,100% { opacity: 0; transform: scale(.5); } 50% { opacity: 1; transform: scale(1); } }
+@keyframes can {
+  0% { opacity: 0; transform: translate(40px, -20px); }
+  15%, 80% { opacity: 1; transform: translate(0, 0); }
+  100% { opacity: 0; transform: translate(40px, -20px); }
+}
+@keyframes tilt { 0%, 18% { transform: rotate(0); } 32%, 72% { transform: rotate(-55deg); } 88%, 100% { transform: rotate(0); } }
+@keyframes fall {
+  0% { opacity: 0; transform: translate(0, 0); }
+  12% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-12px, 145px); }
+}
+@keyframes hop { 0%,100% { transform: translateY(0) scale(1); } 40% { transform: translateY(-10px) scale(1.03, .97); } }
+@keyframes floatUp { 0% { opacity: 0; transform: translateY(0) scale(.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-120px) scale(1.1) rotate(var(--r)); } }
+@keyframes nudge { 0%, 80%, 100% { transform: rotate(-1.5deg); } 85% { transform: rotate(3deg) scale(1.05); } 90% { transform: rotate(-4deg) scale(1.05); } }
+@keyframes wobble { 0%,100% { transform: rotate(0); } 30% { transform: rotate(-18deg); } 60% { transform: rotate(14deg); } }
+@keyframes flow { to { background-position: 22.6px 0; } }
