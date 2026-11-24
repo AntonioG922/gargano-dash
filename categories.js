@@ -83,7 +83,7 @@
     ` },
     { id: 'drinks', name: 'Beverages', emoji: '🧃', color: '#b86f97', words: `
       water, sparkling water, seltzer, la croix, soda, pop, coke, diet coke, sprite, juice, orange juice,
-      apple juice, lemonade, coffee, coffee beans, ground coffee, k cups, tea, tea bags, green tea, kombucha,
+      apple juice, oj, lemonade, coffee, coffee beans, ground coffee, k cups, tea, tea bags, green tea, kombucha,
       beer, wine, red wine, white wine, sports drink, gatorade, energy drink, coconut water, iced tea
     ` },
     { id: 'household', name: 'Household', emoji: '🧻', color: '#7f9152', words: `
@@ -199,7 +199,127 @@
     }
   }
 
+  // ---------- amounts: "2 lbs ground beef", "milk x2", "La Croix 12 pack" ----------
+  // alias -> [canonical id, singular label, plural label]
+  const UNIT_DEFS = [
+    ['lb', 'lb', 'lb', 'lb lbs pound pounds #'],
+    ['oz', 'oz', 'oz', 'oz ounce ounces'],
+    ['fl oz', 'fl oz', 'fl oz', 'floz fl.oz'],
+    ['g', 'g', 'g', 'g gram grams gr'],
+    ['kg', 'kg', 'kg', 'kg kilo kilos kilogram kilograms'],
+    ['gal', 'gal', 'gal', 'gal gals gallon gallons'],
+    ['qt', 'qt', 'qt', 'qt qts quart quarts'],
+    ['pt', 'pt', 'pt', 'pt pint pints'],
+    ['l', 'L', 'L', 'l liter liters litre litres'],
+    ['ml', 'mL', 'mL', 'ml milliliter milliliters'],
+    ['dozen', 'dozen', 'dozen', 'dozen dz doz'],
+    ['ct', 'ct', 'ct', 'ct count'],
+    ['pack', 'pack', 'packs', 'pack packs pk pkg pkgs package packages'],
+    ['can', 'can', 'cans', 'can cans tin tins'],
+    ['box', 'box', 'boxes', 'box boxes'],
+    ['bag', 'bag', 'bags', 'bag bags'],
+    ['bottle', 'bottle', 'bottles', 'bottle bottles btl'],
+    ['jar', 'jar', 'jars', 'jar jars'],
+    ['bunch', 'bunch', 'bunches', 'bunch bunches'],
+    ['head', 'head', 'heads', 'head heads'],
+    ['loaf', 'loaf', 'loaves', 'loaf loaves'],
+    ['carton', 'carton', 'cartons', 'carton cartons'],
+    ['container', 'container', 'containers', 'container containers tub tubs'],
+    ['stick', 'stick', 'sticks', 'stick sticks'],
+    ['roll', 'roll', 'rolls', 'roll rolls'],
+    ['case', 'case', 'cases', 'case cases'],
+    ['jug', 'jug', 'jugs', 'jug jugs'],
+    ['block', 'block', 'blocks', 'block blocks'],
+  ];
+  const UNIT_ALIAS = new Map(), UNIT_LABEL = {};
+  for (const [id, one, many, aliases] of UNIT_DEFS) {
+    UNIT_LABEL[id] = [one, many];
+    for (const a of aliases.split(' ')) UNIT_ALIAS.set(a, id);
+  }
+  const unitAlt = [...UNIT_ALIAS.keys()].sort((a, b) => b.length - a.length)
+    .map(a => a.replace(/[.#]/g, '\\$&')).join('|');
+
+  const WORD_NUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8,
+    nine: 9, ten: 10, eleven: 11, twelve: 12, half: .5, couple: 2, 'a couple': 2, 'a half': .5 };
+  const FRAC = { '½': .5, '¼': .25, '¾': .75, '⅓': 1 / 3, '⅔': 2 / 3 };
+  const NUM = `(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d*[½¼¾⅓⅔]|\\d+(?:\\.\\d+)?|\\.\\d+)`;
+  const WORDS = `(?:a couple|a half|${Object.keys(WORD_NUM).filter(w => !w.includes(' ')).join('|')})`;
+
+  function toNumber(s) {
+    s = s.trim().toLowerCase();
+    if (s in WORD_NUM) return WORD_NUM[s];
+    let m;
+    if ((m = s.match(/^(\d+)\s+(\d+)\/(\d+)$/))) return +m[1] + m[2] / m[3];
+    if ((m = s.match(/^(\d+)\/(\d+)$/))) return m[2] > 0 ? m[1] / m[2] : NaN;
+    if ((m = s.match(/^(\d*)([½¼¾⅓⅔])$/))) return (+m[1] || 0) + FRAC[m[2]];
+    return parseFloat(s);
+  }
+  const unitId = u => (u ? UNIT_ALIAS.get(u.toLowerCase().replace(/\.$/, '')) || null : null);
+  const ok = q => Number.isFinite(q) && q > 0 && q < 10000;
+
+  // Leading:  "2 lbs ground beef", "2lb beef", "1 1/2 cups", "a dozen eggs", "3 cans of beans", "2 x milk"
+  const LEAD_UNIT = new RegExp(`^(${NUM}|${WORDS})\\s*-?\\s*(${unitAlt})\\.?\\s+(?:of\\s+)?(.+)$`, 'i');
+  const LEAD_COUNT = new RegExp(`^(${NUM}|${WORDS})\\s*(?:x|×)?\\s+(.+)$`, 'i');
+  const LEAD_BARE_UNIT = new RegExp(`^(dozen|${unitAlt})\\s+of\\s+(.+)$|^(dozen)\\s+(.+)$`, 'i');
+  // Trailing: "milk x2", "milk 2x", "ground beef 2 lbs", "la croix 12 pack", "beef (2 lb)", "beef - 2 lb"
+  const TRAIL_X = new RegExp(`^(.+?)\\s*(?:[x×]\\s*(${NUM})|(${NUM})\\s*[x×])$`, 'i');
+  const TRAIL_UNIT = new RegExp(`^(.+?)\\s*[(,\\-–:]?\\s*(${NUM})\\s*-?\\s*(${unitAlt})\\.?\\s*\\)?$`, 'i');
+
+  function parseAmount(text) {
+    const s = String(text).trim().replace(/\s+/g, ' ');
+    const none = { name: s, quantity: null, unit: null };
+    let m;
+    const done = (name, q, u) => {
+      name = name.trim().replace(/^of\s+/i, '').replace(/[\s,\-–:(]+$/, '');
+      // Something has to be left over for the name, and it can't be just a number or a unit.
+      if (!name || /^[\d\s./]+$/.test(name) || unitId(name) || !ok(q)) return none;
+      return { name, quantity: q, unit: u };
+    };
+    // "12 pack" (singular) means one 12-pack; "3 packs" means three packs.
+    const packUnit = (typed, q) => (/^(pack|pk)$/i.test(typed) && q > 1 ? 'n-pack' : unitId(typed));
+    if ((m = s.match(LEAD_UNIT))) return done(m[3], toNumber(m[1]), packUnit(m[2], toNumber(m[1])));
+    if ((m = s.match(TRAIL_UNIT)) && !/\d$/.test(m[1])) return done(m[1], toNumber(m[2]), packUnit(m[3], toNumber(m[2])));
+    if ((m = s.match(TRAIL_X))) return done(m[1], toNumber(m[2] || m[3]), null);
+    if ((m = s.match(LEAD_BARE_UNIT))) return done(m[2] || m[4], 1, unitId(m[1] || m[3]));
+    // A bare leading count ("3 avocados") only for digits or number words, not "a"/"an"
+    // (so "a" in "a bag" is handled above, and "an apple" stays as typed).
+    if ((m = s.match(LEAD_COUNT)) && !/^(a|an|half|a half)$/i.test(m[1]) && toNumber(m[1]) < 100) {
+      return done(m[2], toNumber(m[1]), null);
+    }
+    return none;
+  }
+
+  // Just an amount, for editing an item's tag: "2 lb", "x3", "3", "a dozen". '' clears it.
+  function parseAmountOnly(text) {
+    const s = String(text).trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!s) return { quantity: null, unit: null };
+    let m;
+    if ((m = s.match(new RegExp(`^(?:[x×]\\s*)?(${NUM}|${WORDS})\\s*(?:[x×])?$`)))) {
+      const q = toNumber(m[1]); return ok(q) ? { quantity: q, unit: null } : null;
+    }
+    if ((m = s.match(new RegExp(`^(${NUM}|${WORDS})?\\s*(${unitAlt})\\.?$`)))) {
+      const q = m[1] ? toNumber(m[1]) : 1; return ok(q) ? { quantity: q, unit: unitId(m[2]) } : null;
+    }
+    return null;
+  }
+
+  function formatQty(q) {
+    const whole = Math.floor(q + 1e-9), frac = q - whole;
+    const glyph = [[.25, '¼'], [1 / 3, '⅓'], [.5, '½'], [2 / 3, '⅔'], [.75, '¾']].find(([v]) => Math.abs(frac - v) < .01);
+    if (frac < .01) return String(whole);
+    if (glyph) return (whole || '') + glyph[1];
+    return String(Math.round(q * 100) / 100);
+  }
+  function formatAmount(quantity, unit) {
+    if (quantity == null) return '';
+    const q = Number(quantity);
+    if (!unit) return q === 1 ? '' : `×${formatQty(q)}`;
+    if (unit === 'n-pack') return `${formatQty(q)}-pack`;
+    const [one, many] = UNIT_LABEL[unit] || [unit, unit];
+    return `${formatQty(q)} ${q > 1 ? many : one}`;
+  }
+
   const byId = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
-  const api = { CATEGORIES, COMMON, byId, guessCategory, cleanKey };
+  const api = { CATEGORIES, COMMON, byId, guessCategory, cleanKey, parseAmount, parseAmountOnly, formatAmount };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Aisles = api;
 })(this);

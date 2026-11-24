@@ -152,6 +152,30 @@
   }
   .plus:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--tomato-dark); }
 
+  /* ---------- amounts ---------- */
+  .amt {
+    flex-shrink: 0; border: 2px dashed var(--mustard); background: var(--check-bg); color: var(--ink);
+    border-radius: 999px; padding: 1px 9px; font-family: 'Patrick Hand', cursive; font-size: 17px;
+    line-height: 1.3; white-space: nowrap; transform: rotate(-2deg);
+  }
+  button.amt { cursor: pointer; }
+  li.done .amt { opacity: .5; }
+  .guess .amt { animation: pop .25s ease-out; }
+  .amt-row { display: flex; gap: 8px; }
+  .amt-input {
+    flex: 1; min-width: 0; font: 400 22px 'Patrick Hand', cursive; color: var(--ink);
+    padding: 8px 12px; border-radius: 12px; border: 2px solid var(--paper-line); background: var(--bg); outline: none;
+  }
+  .amt-input:focus { border-color: var(--tomato); }
+  .btn.amt-save { width: auto; flex: none; padding: 10px 20px; }
+  .amt-msg { min-height: 18px; margin: 6px 0 4px !important; color: var(--tomato) !important; }
+  .amt-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+  .amt-quick button {
+    border: 2px solid var(--paper-line); background: var(--bg); border-radius: 999px;
+    padding: 7px 14px; font-weight: 800; font-size: 14px;
+  }
+  .amt-quick .amt-clear { border-style: dashed; color: var(--ink-soft); }
+
   /* ---------- autocomplete ---------- */
   .add-wrap { position: relative; }
   .suggest {
@@ -605,8 +629,11 @@ async function mutate(fn, rollback) {
 // ---------- adding ----------
 const input = $('itemInput');
 input.addEventListener('input', updateGuess);
+// What's typed, split into the item and its amount: "2 lbs ground beef" -> ground beef, 2 lb.
+const typed = () => Aisles.parseAmount(input.value);
+
 function updateGuess() {
-  const v = input.value.trim();
+  const { name: v, quantity, unit } = typed();
   const box = $('guess'); box.replaceChildren();
   if (!v) { state.pendingCat = null; return; }
   const catId = state.pendingCat?.forText === cleanKey(v) ? state.pendingCat.id : guessCategory(v, state.overrides);
@@ -614,35 +641,43 @@ function updateGuess() {
   box.append('goes in ', el('button', {
     class: 'chip', type: 'button', style: `color:${cat.color}; cursor:pointer`,
     title: 'Pick a different aisle',
-    onclick: () => openPicker(catId, id => { state.pendingCat = { id, forText: cleanKey(input.value) }; updateGuess(); input.focus(); }),
+    onclick: () => openPicker(catId, id => { state.pendingCat = { id, forText: cleanKey(typed().name) }; updateGuess(); input.focus(); }),
   }, cat.emoji, ' ', cat.name, ' ▾'));
+  const amt = Aisles.formatAmount(quantity, unit);
+  if (amt) box.append(el('span', { class: 'amt', title: 'Amount' }, amt));
 }
 
 $('addForm').onsubmit = e => {
   e.preventDefault();
   const active = activeSuggestion();
-  if (active) { addItem(active.name, active.category); return; }
-  addItem(input.value);
+  if (active) { addItem(active.name, active.category, typed()); return; }
+  const t = typed();
+  addItem(t.name, null, t);
 };
 
-function addItem(rawName, knownCategory) {
+// amount: { quantity, unit } (or nothing)
+function addItem(rawName, knownCategory, amount) {
   const name = rawName.trim().replace(/\s+/g, ' ');
   if (!name) { input.focus(); return; }
+  const quantity = amount?.quantity ?? null, unit = quantity == null ? null : amount.unit ?? null;
   const key = cleanKey(name);
   const chosen = state.pendingCat?.forText === key ? state.pendingCat.id : null;
   const category = chosen || knownCategory || guessCategory(name, state.overrides);
   input.value = ''; state.pendingCat = null; updateGuess(); closeSuggest(); input.focus();
 
-  // Already on the list? Give it a wiggle instead of adding twice.
+  // Already on the list? Update its amount if one was given, otherwise give it a wiggle.
   const dupe = [...state.items.values()].find(i => i.name.toLowerCase() === name.toLowerCase());
   if (dupe) {
+    const amountChanged = quantity != null && (Number(dupe.quantity) !== quantity || dupe.unit !== unit);
+    if (amountChanged) setAmount(dupe, quantity, unit, true);
     if (dupe.checked) { toggle(dupe); toast(`${dupe.name} is back on the list`); }
+    else if (amountChanged) toast(`Updated ${dupe.name} to ${Aisles.formatAmount(quantity, unit) || '1'}`);
     else toast(`${dupe.name} is already on the list 😊`);
     render(dupe.id); return;
   }
 
   if (chosen && chosen !== guessCategory(name)) rememberAisle(name, chosen);
-  const item = { id: crypto.randomUUID(), name, category, checked: false, added_by: state.me, created_at: new Date().toISOString() };
+  const item = { id: crypto.randomUUID(), name, category, quantity, unit, checked: false, added_by: state.me, created_at: new Date().toISOString() };
   state.items.set(item.id, item); render();
   // Mirror the database trigger locally so the suggestion is there right away.
   const hk = name.toLowerCase();
@@ -664,7 +699,8 @@ function wordStart(text, q) {
 }
 
 function buildSuggestions(raw) {
-  const q = raw.trim().toLowerCase().replace(/\s+/g, ' ');
+  // Match on the item, not the amount: "2 lb gro" suggests "ground beef".
+  const q = Aisles.parseAmount(raw).name.toLowerCase();
   if (!q) return [];
   const onList = new Set([...state.items.values()].filter(i => !i.checked).map(i => i.name.toLowerCase()));
   const out = [], taken = new Set();
@@ -703,7 +739,7 @@ function highlight(name, q) {
 }
 
 function renderSuggest() {
-  const q = input.value.trim().toLowerCase().replace(/\s+/g, ' ');
+  const q = typed().name.toLowerCase();
   suggestions = document.activeElement === input ? buildSuggestions(input.value) : [];
   if (activeIndex >= suggestions.length) activeIndex = -1;
   if (!suggestions.length) { closeSuggest(); return; }
@@ -715,7 +751,7 @@ function renderSuggest() {
       class: s.onList ? 'on-list' : '',
       // pointerdown + preventDefault keeps the keyboard open on phones
       onpointerdown: e => e.preventDefault(),
-      onclick: () => addItem(s.name, s.category),
+      onclick: () => addItem(s.name, s.category, typed()),
     },
       el('span', { class: 's-emoji', 'aria-hidden': 'true' }, cat.emoji),
       el('span', { class: 's-name' }, highlight(s.name, q)),
@@ -801,6 +837,42 @@ function move(item) {
     toast(`Got it! I'll remember ${item.name} goes in ${byId[id].name}`);
   });
 }
+function setAmount(item, quantity, unit, quiet) {
+  const was = { quantity: item.quantity, unit: item.unit };
+  item.quantity = quantity; item.unit = quantity == null ? null : unit;
+  if (!quiet) render();
+  mutate(() => db.from('grocery_items').update({ quantity: item.quantity, unit: item.unit }).eq('id', item.id),
+    () => Object.assign(item, was));
+}
+
+function openAmount(item) {
+  const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  const save = text => {
+    const a = Aisles.parseAmountOnly(text);
+    if (!a) { msg.textContent = 'Try something like "2 lb", "x3" or "1 dozen".'; field.focus(); return; }
+    close();
+    setAmount(item, a.quantity, a.unit);
+  };
+  const field = el('input', { class: 'amt-input', placeholder: 'e.g. 2 lb, x3, 1 gal', 'aria-label': 'Amount', enterkeyhint: 'done' });
+  field.value = Aisles.formatAmount(item.quantity, item.unit).replace(/^×/, 'x');
+  field.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(field.value); } });
+  const msg = el('p', { class: 'amt-msg', role: 'status' });
+  const quick = ['x2', 'x3', 'x4', '1 lb', '2 lb', '1 dozen', '1 gal', '1 bag'];
+  const scrim = el('div', { class: 'scrim', onclick: e => { if (e.target === scrim) close(); } },
+    el('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': `How much ${item.name}?` },
+      el('h3', {}, `How much ${item.name}?`),
+      el('p', {}, 'Type an amount, or tap one below.'),
+      el('div', { class: 'amt-row' }, field, el('button', { class: 'btn amt-save', onclick: () => save(field.value) }, 'Save')),
+      msg,
+      el('div', { class: 'amt-quick' },
+        quick.map(q => el('button', { type: 'button', onclick: () => save(q) }, q.replace(/^x/, '×'))),
+        el('button', { type: 'button', class: 'amt-clear', onclick: () => save('') }, 'No amount'))));
+  document.body.append(scrim);
+  document.addEventListener('keydown', onKey);
+  field.focus(); field.select();
+}
+
 $('clearBtn').onclick = () => {
   const done = [...state.items.values()].filter(i => i.checked);
   if (!done.length) return;
@@ -866,13 +938,17 @@ function render(wiggleId) {
         const chk = el('button', { class: 'check', 'aria-label': (i.checked ? 'Uncheck ' : 'Check off ') + i.name, 'aria-pressed': String(i.checked), onclick: () => toggle(i) });
         chk.innerHTML = CHECK_SVG;
         const who = i.added_by || '?';
-        li.append(
+        li.append(...[
           chk,
           el('button', { class: 'name', onclick: () => toggle(i), tabindex: '-1' }, el('span', {}, i.name)),
+          Aisles.formatAmount(i.quantity, i.unit)
+            ? el('button', { class: 'amt', title: 'Change amount', 'aria-label': `Amount: ${Aisles.formatAmount(i.quantity, i.unit)}. Change it`, onclick: () => openAmount(i) },
+                Aisles.formatAmount(i.quantity, i.unit))
+            : null,
           el('span', { class: 'who', style: `background:${colorFor(who)}`, title: `added by ${who}` }, who[0].toUpperCase()),
           el('button', { class: 'mini', title: 'Move to another aisle', 'aria-label': `Move ${i.name} to another aisle`, onclick: () => move(i) }, '🏷️'),
           el('button', { class: 'mini', title: 'Remove', 'aria-label': `Remove ${i.name}`, onclick: () => remove(i) }, '✕'),
-        );
+        ].filter(Boolean));
         return li;
       })));
   }));
