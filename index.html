@@ -159,6 +159,11 @@
     line-height: 1.3; white-space: nowrap; transform: rotate(-2deg);
   }
   button.amt { cursor: pointer; }
+  .amt.add-amt {
+    background: transparent; border-color: var(--paper-line); color: var(--ink-soft);
+    font-size: 15px; opacity: .7; transform: none;
+  }
+  .amt.add-amt:hover, .amt.add-amt:focus-visible { opacity: 1; border-color: var(--mustard); }
   li.done .amt { opacity: .5; }
   .guess .amt { animation: pop .25s ease-out; }
   .amt-row { display: flex; gap: 8px; }
@@ -944,7 +949,8 @@ function render(wiggleId) {
           Aisles.formatAmount(i.quantity, i.unit)
             ? el('button', { class: 'amt', title: 'Change amount', 'aria-label': `Amount: ${Aisles.formatAmount(i.quantity, i.unit)}. Change it`, onclick: () => openAmount(i) },
                 Aisles.formatAmount(i.quantity, i.unit))
-            : null,
+            : i.checked ? null
+            : el('button', { class: 'amt add-amt', title: 'Add an amount', 'aria-label': `Add an amount for ${i.name}`, onclick: () => openAmount(i) }, '+ amt'),
           el('span', { class: 'who', style: `background:${colorFor(who)}`, title: `added by ${who}` }, who[0].toUpperCase()),
           el('button', { class: 'mini', title: 'Move to another aisle', 'aria-label': `Move ${i.name} to another aisle`, onclick: () => move(i) }, '🏷️'),
           el('button', { class: 'mini', title: 'Remove', 'aria-label': `Remove ${i.name}`, onclick: () => remove(i) }, '✕'),
