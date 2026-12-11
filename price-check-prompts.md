@@ -1,5 +1,38 @@
 # Grocery price check: prompts for Claude in Chrome
 
+## One-shot overnight run (recommended)
+
+Fills the Google Sheet row by row, so progress is saved as it goes. If it stops, run the same prompt again and it picks up where it left off.
+
+```
+Please fill in my grocery price-comparison Google Sheet. Work through it on your own until every row is done. I'm asleep, so don't stop to ask me questions; follow the rules below whenever you're unsure.
+
+THE SHEET: https://docs.google.com/spreadsheets/d/1xSD-N4zVGdXoGbc_408h1wqsKkTRZm8-G9kvxiVrZVw/edit
+Each row is one grocery item. Column B is the item, column C ("look for") says which form or size to pick. You fill in columns E-N.
+
+THE STORES (Chelsea, Manhattan, zip 10011):
+- Trader Joe's Chelsea, 675 6th Ave (at 21st St). Search on traderjoes.com.
+- Whole Foods Market Chelsea, 250 7th Ave (at 24th St). Search on wholefoodsmarket.com with the store set to Chelsea. If it shows no prices there, use Amazon's Whole Foods storefront with delivery set to 10011.
+
+FOR EACH ROW, starting at the first row whose status (column N) is not "done":
+1. Search the item at Trader Joe's. Pick the closest everyday match: the store's own brand, regular (not organic) unless only organic exists, close to the size in "look for".
+   Fill in: E = product name, F = regular price as a plain number (e.g. 3.49), G = package size exactly as listed (e.g. 16 oz, 1 lb, each, per lb), H = sale price only if there is one.
+2. Do the same at Whole Foods: I = product name, J = price, K = size, L = sale or Prime-member price if any.
+3. If a store doesn't carry the item or shows no price, leave its price blank and write "TJ: not listed" or "WF: not listed" in M (notes). Never guess a price.
+4. Set N (status) to "done". Then move on to the next row.
+
+RULES:
+- Save as you go: write each row into the sheet right after you look it up. Don't collect results to enter later.
+- Normal pace, one search at a time. Don't sign in to any store, add to cart, or buy anything.
+- If one store shows a CAPTCHA, "verify you're human" page, or login wall, don't try to get around it. Write "TJ: blocked" or "WF: blocked" in notes and keep going with the other store. If that store blocks you 3 times in a row, stop checking it and fill in only the other store for the remaining rows.
+- If a page won't load, try once more, then note it and move on.
+- Don't change rows marked "done", the item names, or the column headers.
+
+When every row is "done", write a short summary in the chat: how many rows have both prices, only one, or neither, and anything that went wrong.
+```
+
+## Batches (alternative)
+
 Run each batch in its **own new Claude in Chrome conversation**. Copy everything inside one box, paste it in, and paste the CSV it gives you back to Claude Code.
 
 ## Batch 1 of 4: Produce (44 items, ~88 lookups)
