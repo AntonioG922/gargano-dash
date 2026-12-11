@@ -1,0 +1,145 @@
+/* 💲 price book + price tags on the grocery list */
+:root { --tj: #c4472f; --tj-bg: #fbe3dc; --wf: #2c7a52; --wf-bg: #dcefe2; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --tj: #f08a72; --tj-bg: #4a2a22; --wf: #7fcf9f; --wf-bg: #233f2f; }
+}
+:root[data-theme="dark"] { --tj: #f08a72; --tj-bg: #4a2a22; --wf: #7fcf9f; --wf-bg: #233f2f; }
+
+.ink-tj { color: var(--tj); }
+.ink-wf { color: var(--wf); }
+
+/* ---------- price line under a grocery item ---------- */
+li.item { flex-wrap: wrap; }
+li.item .pl {
+  flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px;
+  margin: -8px 0 2px; padding-left: 40px;
+  font: 700 12px/1.2 'Nunito', sans-serif; color: var(--ink-soft);
+}
+li.item .pl i { font-style: normal; }
+.st {
+  display: inline-flex; gap: 3px; align-items: baseline; white-space: nowrap;
+  padding: 1px 7px; border-radius: 999px; border: 1.5px solid var(--paper-line); color: var(--ink-soft);
+}
+.st b { font-weight: 900; font-size: 10px; letter-spacing: .3px; }
+.st.st-tj b { color: var(--tj); }
+.st.st-wf b { color: var(--wf); }
+.st.win.st-tj { background: var(--tj-bg); border-color: var(--tj); color: var(--ink); }
+.st.win.st-wf { background: var(--wf-bg); border-color: var(--wf); color: var(--ink); }
+.st.lose { opacity: .7; }
+li.done .pl { display: none; }
+
+/* ---------- trip card ---------- */
+.trip {
+  margin: 16px 0 2px; border: 2px solid var(--ink); border-radius: 16px; background: var(--bg);
+  box-shadow: 3px 3px 0 var(--ink); overflow: hidden;
+}
+.trip summary {
+  list-style: none; cursor: pointer; display: flex; gap: 10px; align-items: center; padding: 10px 12px;
+}
+.trip summary::-webkit-details-marker { display: none; }
+.trip-ico { font-size: 24px; flex-shrink: 0; }
+.trip-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.trip-head { font-family: 'Patrick Hand', cursive; font-size: 21px; line-height: 1.15; }
+.trip-head b { font-weight: 400; }
+.trip-txt small { font-weight: 700; font-size: 13px; color: var(--ink-soft); }
+.trip-more { color: var(--ink-soft); transition: transform .2s; }
+.trip[open] .trip-more { transform: rotate(180deg); }
+.trip-body { padding: 0 12px 10px; border-top: 2px dashed var(--paper-line); }
+.trip-body p { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.trip-body p b { color: var(--ink); }
+.trip-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 8px; }
+.trip-col-h { font-weight: 900; font-size: 13px; }
+.trip-col ul { margin: 2px 0 0; padding-left: 18px; font-family: 'Patrick Hand', cursive; font-size: 18px; }
+.trip-body .trip-fine { font-size: 11px; font-weight: 600; opacity: .85; }
+.stale-note {
+  display: block; margin: 10px 0 0; padding: 8px 12px; background: var(--check-bg); color: var(--ink);
+  font-weight: 800; font-size: 13px; text-decoration: none; border: 2px dashed var(--mustard); border-radius: 12px;
+}
+.trip-wrap .trip { margin-bottom: 0; }
+
+/* ---------- price book page ---------- */
+.pr-stores { margin: 0; font-weight: 800; font-size: 13px; color: var(--ink-soft); }
+.pr-bar { margin-top: 14px; }
+.pr-search {
+  width: 100%; font: 400 20px 'Patrick Hand', cursive; color: var(--ink);
+  background: transparent; border: 0; border-bottom: 3px dotted var(--ink-soft); padding: 6px 2px; outline: none;
+}
+.pr-search:focus { border-bottom: 3px solid var(--tomato); }
+.pr-filters { display: flex; gap: 6px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.pr-chip {
+  flex-shrink: 0; display: inline-flex; gap: 6px; align-items: center;
+  border: 2px solid var(--paper-line); background: var(--paper); color: var(--ink-soft);
+  border-radius: 999px; padding: 4px 11px; font-weight: 800; font-size: 13px;
+}
+.pr-chip span { font-size: 11px; background: var(--paper-line); color: var(--ink); border-radius: 99px; padding: 0 6px; }
+.pr-chip[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+.pr-chip.f-tj[aria-pressed="true"] { background: var(--tj-bg); }
+.pr-chip.f-wf[aria-pressed="true"] { background: var(--wf-bg); }
+
+.pr-sec h3 {
+  margin: 20px 0 4px; font-family: 'Caveat Brush', cursive; font-weight: 400; font-size: 22px; color: var(--ink-soft);
+}
+.pr-sec ul { list-style: none; margin: 0; padding: 0; }
+.pr-row {
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 82px 82px; gap: 6px; align-items: stretch;
+  background: none; border: 0; border-bottom: 2px solid var(--paper-line); padding: 7px 0; text-align: left; color: inherit;
+}
+.pr-row:hover .pr-name > span, .pr-row:focus-visible .pr-name > span { text-decoration: underline wavy var(--mustard); }
+.pr-name { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.pr-name > span { font-family: 'Patrick Hand', cursive; font-size: 20px; line-height: 1.1; overflow-wrap: break-word; hyphens: auto; }
+.pr-name small { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+.pr-name .pr-tie { color: var(--sage); }
+.pr-cell {
+  display: flex; flex-direction: column; align-items: flex-end; justify-content: center; text-align: right;
+  padding: 4px 7px; border-radius: 10px; border: 2px solid transparent; min-width: 0;
+}
+.pr-cell small { font-size: 11px; font-weight: 700; color: var(--ink-soft); line-height: 1.2; overflow-wrap: anywhere; }
+.pr-price { font-weight: 900; font-size: 15px; white-space: nowrap; }
+.pr-cell.st-tj .pr-price { color: var(--tj); }
+.pr-cell.st-wf .pr-price { color: var(--wf); }
+.pr-cell.win.st-tj { background: var(--tj-bg); border-color: var(--tj); }
+.pr-cell.win.st-wf { background: var(--wf-bg); border-color: var(--wf); }
+.pr-cell.lose { opacity: .65; }
+.pr-cell.na .pr-price { color: var(--ink-soft); }
+.pr-cell .pr-unit { color: var(--ink); }
+.pr-cell .pr-sale { color: var(--tomato); }
+.pr-head-cols { display: grid; grid-template-columns: minmax(0, 1fr) 82px 82px; gap: 6px; align-items: end; }
+.pr-head-cols > span { text-align: right; padding-right: 9px; font-weight: 900; font-size: 12px; padding-bottom: 6px; }
+
+.pr-tools {
+  margin-top: 26px; padding: 14px; border: 2px dashed var(--paper-line); border-radius: 16px;
+}
+.pr-tools h3 { margin: 0; font-family: 'Caveat Brush', cursive; font-weight: 400; font-size: 24px; }
+.pr-tools ol { margin: 8px 0; padding-left: 20px; font-weight: 600; font-size: 14px; line-height: 2.1; }
+.pr-tools a { color: var(--tomato); font-weight: 800; }
+.pr-btn {
+  border: 2px solid var(--ink); background: var(--paper); border-radius: 999px; padding: 3px 11px;
+  font-weight: 800; font-size: 13px; box-shadow: 2px 2px 0 var(--ink); color: var(--ink);
+}
+.pr-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+.pr-untracked { font-size: 13px; color: var(--ink-soft); font-weight: 600; }
+
+/* ---------- edit / import sheets ---------- */
+.pr-sheet .field { margin-bottom: 10px; }
+.pr-sheet .field input { padding: 9px 12px; font-size: 16px; }
+.pr-store { border: 2px solid var(--paper-line); border-radius: 14px; padding: 6px 12px 4px; margin: 0 0 12px; }
+.pr-store legend { font-weight: 900; font-size: 14px; padding: 0 6px; }
+.pr-store.st-tj legend { color: var(--tj); }
+.pr-store.st-wf legend { color: var(--wf); }
+.pr-3 { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 8px; }
+.pr-check { display: block; color: var(--tomato); font-weight: 700; font-size: 12px; margin: -4px 0 6px; }
+.pr-check:empty { display: none; }
+.pr-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 6px; }
+.pr-del { color: var(--ink-soft); font-size: 14px; }
+.pr-paste {
+  width: 100%; min-height: 180px; font: 13px/1.4 ui-monospace, Menlo, monospace; color: var(--ink);
+  background: var(--bg); border: 2px solid var(--paper-line); border-radius: 12px; padding: 10px; outline: none; resize: vertical;
+}
+.pr-paste:focus { border-color: var(--tomato); }
+.pr-sheet .pr-msg { min-height: 20px; margin: 8px 0 12px; color: var(--ink); }
+
+@media (max-width: 360px) {
+  .pr-row, .pr-head-cols { grid-template-columns: minmax(0, 1fr) 74px 74px; gap: 4px; }
+  .pr-name > span { font-size: 18px; }
+  .pr-cell { padding: 3px 5px; }
+}

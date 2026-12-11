@@ -1,5 +1,7 @@
 # Grocery price check: prompts for Claude in Chrome
 
+> **Monthly refreshes:** use the 💲 Prices tab in the app. Its "Copy the prompt" button builds this month's prompt (including any new items), and "Paste it here" imports the finished sheet. The prompts below are the original seeding run, kept for reference.
+
 ## One-shot overnight run (recommended)
 
 Fills the Google Sheet row by row, so progress is saved as it goes. If it stops, run the same prompt again and it picks up where it left off.

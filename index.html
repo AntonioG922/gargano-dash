@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Patrick+Hand&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <link href="plants.css" rel="stylesheet">
+<link href="prices.css" rel="stylesheet">
 <style>
   :root {
     --bg: #f6ead6;
@@ -268,7 +269,7 @@
     background: none; border: 0; text-align: left; padding: 0; line-height: 1.15;
   }
   li.done .name { color: var(--ink-soft); }
-  li.done .name span {
+  li.done .name .nm {
     background-image: linear-gradient(var(--tomato), var(--tomato));
     background-repeat: no-repeat; background-position: 0 58%; background-size: 100% 2.5px;
     animation: strike .3s ease-out;
@@ -382,6 +383,7 @@
 <nav class="tabs" id="tabs" hidden>
   <button class="tab" data-tab="groceries">🛒 Groceries</button>
   <button class="tab" data-tab="plants">🪴 Plants</button>
+  <button class="tab" data-tab="prices">💲 Prices</button>
 </nav>
 
 <main>
@@ -426,17 +428,23 @@
       <span id="progressText"></span>
       <div class="bar"><span id="progressBar"></span></div>
     </div>
+    <div id="trip"></div>
     <div id="aisles"></div>
     <button class="clear" id="clearBtn" hidden></button>
   </section>
 
   <!-- plants (filled in by plants.js) -->
   <section id="plantsView" hidden></section>
+
+  <!-- price book (filled in by prices.js) -->
+  <section id="pricesView" hidden></section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="categories.js"></script>
 <script src="plants.js"></script>
+<script src="pricing.js"></script>
+<script src="prices.js"></script>
 <script>
 // ---------- config ----------
 const SUPABASE_URL = 'https://lrknpkpkecvstrlaxyab.supabase.co';
@@ -537,7 +545,7 @@ $('signOutBtn').onclick = () => db.auth.signOut();
 
 // view: 'authView' | 'lockedView' | 'app'. Inside the app, the #hash picks the tab.
 let currentView = 'authView';
-const TABS = { groceries: 'listView', plants: 'plantsView' };
+const TABS = { groceries: 'listView', plants: 'plantsView', prices: 'pricesView' };
 function currentTab() { const t = location.hash.slice(1); return TABS[t] ? t : 'groceries'; }
 function show(view) {
   currentView = view;
@@ -570,6 +578,7 @@ async function onUser(user) {
   state.user = user;
   if (state.channel) { db.removeChannel(state.channel); state.channel = null; }
   Plants.stop();
+  Prices.stop();
   if (!user) {
     state.items.clear();
     $('greeting').textContent = 'a little place for the two of us';
@@ -587,6 +596,7 @@ async function onUser(user) {
   await loadAll();
   subscribe();
   Plants.start();
+  Prices.start();
 }
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
@@ -623,7 +633,7 @@ function subscribe() {
 }
 // Phones pause sockets in the background; catch up when we come back.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && state.user && currentView === 'app') { loadAll(); Plants.refresh(); }
+  if (document.visibilityState === 'visible' && state.user && currentView === 'app') { loadAll(); Plants.refresh(); Prices.refresh(); }
 });
 
 async function mutate(fn, rollback) {
@@ -918,6 +928,7 @@ function render(wiggleId) {
   $('clearBtn').hidden = !done;
   $('clearBtn').textContent = `🧺 Clear ${done} from the cart`;
 
+  $('trip').replaceChildren(...[left ? Prices.tripCard(items.filter(i => !i.checked)) : null].filter(Boolean));
   const wrap = $('aisles');
   if (!total) {
     wrap.replaceChildren(el('div', { class: 'empty' },
@@ -945,7 +956,7 @@ function render(wiggleId) {
         const who = i.added_by || '?';
         li.append(...[
           chk,
-          el('button', { class: 'name', onclick: () => toggle(i), tabindex: '-1' }, el('span', {}, i.name)),
+          el('button', { class: 'name', onclick: () => toggle(i), tabindex: '-1' }, el('span', { class: 'nm' }, i.name)),
           Aisles.formatAmount(i.quantity, i.unit)
             ? el('button', { class: 'amt', title: 'Change amount', 'aria-label': `Amount: ${Aisles.formatAmount(i.quantity, i.unit)}. Change it`, onclick: () => openAmount(i) },
                 Aisles.formatAmount(i.quantity, i.unit))
@@ -954,6 +965,7 @@ function render(wiggleId) {
           el('span', { class: 'who', style: `background:${colorFor(who)}`, title: `added by ${who}` }, who[0].toUpperCase()),
           el('button', { class: 'mini', title: 'Move to another aisle', 'aria-label': `Move ${i.name} to another aisle`, onclick: () => move(i) }, '🏷️'),
           el('button', { class: 'mini', title: 'Remove', 'aria-label': `Remove ${i.name}`, onclick: () => remove(i) }, '✕'),
+          i.checked ? null : Prices.priceLine(i),
         ].filter(Boolean));
         return li;
       })));
